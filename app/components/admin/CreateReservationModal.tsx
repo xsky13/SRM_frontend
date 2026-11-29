@@ -108,7 +108,7 @@ export default function CreateReservationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-8">
+    <div className="fixed inset-0 z-1600 flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-8">
       <section
         role="dialog"
         aria-modal="true"
