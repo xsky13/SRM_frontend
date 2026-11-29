@@ -629,7 +629,7 @@ export default function ReservaPage() {
 					isOpen={isCancelDialogOpen}
 					isPending={cancelMutation.isPending}
 					onClose={() => setIsCancelDialogOpen(false)}
-					onConfirm={() => cancelMutation.mutate(activeReservation.reservationId)}
+					onConfirm={() => { if (confirm("Cancelar reserva?")) cancelMutation.mutate(activeReservation.reservationId) }}
 				/>
 			</section>
 
