@@ -10,12 +10,11 @@ import {
 	type PaymentDto,
 	type ReservationDetail,
 } from "~/types/ReservationDetail";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import AddPaymentModal from "~/components/admin/AddPaymentModal";
 import CancelReservationModal from "~/components/admin/CancelReservationModal";
-import CreateReservationModal from "~/components/admin/CreateReservationModal";
 import ReservationSearchSelectionModal from "~/components/admin/ReservationSearchSelectionModal";
 import {
 	cancelReservationAdmin,
@@ -31,6 +30,7 @@ import {
 	formatDateOnly,
 	parseDateOnly,
 } from "~/utils/dateOnly";
+import { statusColors } from "~/types/pills";
 
 export function meta() {
 	return [{ title: "Reservas | Administración | Reservas Moreno" }];
@@ -71,9 +71,9 @@ function formatPaymentDate(value: string) {
 }
 
 function isReservationStartInFuture(value: string) {
-	const now = new Date();
-	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	return parseDateOnly(value).getTime() > today.getTime();
+	const reservationStart = parseDateOnly(value).getTime();
+	const cancellationCutoff = reservationStart - 24 * 60 * 60 * 1000;
+	return cancellationCutoff >= Date.now();
 }
 
 function formatCurrency(value: number) {
@@ -223,8 +223,6 @@ export default function AdminReservasPage() {
 		searchTarget?.type === "id" ? searchTarget.id : "",
 	);
 	const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
-	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
 	const [selectedReservation, setSelectedReservation] = useState<ReservationDetail | null>(null);
 	const [reservationToCancel, setReservationToCancel] = useState<ReservationDetail | null>(null);
 	function updateSearchParameters(
@@ -355,17 +353,6 @@ export default function AdminReservasPage() {
 		return price * diff;
 	}
 
-	const statusColors = (state: ReservationState) => {
-		switch (state) {
-			case ReservationState.ConfirmedPaymentComplete || ReservationState.ConfirmedPaymentComplete:
-				return "bg-blue-50 text-blue-800 border border-blue-100";
-			case ReservationState.Cancelled:
-				return "bg-red-50 text-red-800 border border-red-100"
-			default:
-				return "bg-[#edf2e8] text-[#385347]";
-		}
-	}
-
 
 	return (
 		<section>
@@ -391,15 +378,14 @@ export default function AdminReservasPage() {
 							))}
 						</select>
 					</label>
-					<button
-						type="button"
-						onClick={() => setIsCreateModalOpen(true)}
+					<Link
+						to="/admin/reservas/nueva"
 						className="rounded-md bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition
                        hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2
                        focus-visible:outline-green-700"
 					>
 						+ Crear Reserva Manual
-					</button>
+					</Link>
 				</div>
 			</div>
 
@@ -964,10 +950,6 @@ export default function AdminReservasPage() {
 						? "Paginación de reservas filtradas"
 						: "Paginación de todas las reservas"
 				}
-			/>
-			<CreateReservationModal
-				isOpen={isCreateModalOpen}
-				onClose={() => setIsCreateModalOpen(false)}
 			/>
 			{isSelectionModalOpen && searchType !== "id" && (
 				<ReservationSearchSelectionModal
