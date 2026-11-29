@@ -50,7 +50,8 @@ export default function MisReservasPage() {
 
 	const statusColors = (state: ReservationState) => {
 		switch (state) {
-			case ReservationState.ConfirmedPaymentComplete || ReservationState.ConfirmedPaymentComplete:
+			case ReservationState.ConfirmedPaymentIncomplete:
+			case ReservationState.ConfirmedPaymentComplete:
 				return "bg-blue-50 text-blue-800 border border-blue-100";
 			case ReservationState.Cancelled:
 				return "bg-red-50 text-red-800 border border-red-100"
@@ -260,13 +261,13 @@ export default function MisReservasPage() {
 									<span className={statusColors(reserva.reservationState) + " rounded-full  px-2.5 py-1 text-xs font-semibold "}>
 										{getReservationStateLabel(reserva.reservationState)}
 									</span>
-									<button
+									<Link
 										type="button"
-										onClick={() => navigate(`/reservas/${reserva.id}`)}
+										to={`/reservas/${reserva.id}`}
 										className="ui-button ui-button-sm"
 									>
 										Ver detalle
-									</button>
+									</Link>
 									{/*<p className="text-sm text-[#68716a]">
                       Total:{" "}
                       {formatPrice(reserva.totalPrice ?? reserva.fullAmount)}

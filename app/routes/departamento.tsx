@@ -7,9 +7,15 @@ import ApartmentLocationMap from "~/components/ApartmentLocationMap";
 import CalendarioDisponibilidad from "~/components/CalendarioDisponibilidad";
 import LoadingState from "~/components/LoadingState";
 import { useAuthentication } from "~/components/NavegacionUsuario";
-import api, { resolveImageUrl } from "~/utils/api";
+import api, {
+	AdminReservationDateFilter,
+	getAdminReservationsByApartment,
+	resolveImageUrl,
+} from "~/utils/api";
 import type { Route } from "./+types/departamento";
 import { MapPin } from "lucide-react";
+
+const RESERVATIONS_PAGE_SIZE = 100;
 
 export function meta() {
 	return [{ title: "Departamento | Reservas Moreno" }];
@@ -38,12 +44,34 @@ export default function DepartamentoDetallePage() {
 	const reservationsQuery = useQuery<Reserva[]>({
 		queryKey: ["reservations", id],
 		queryFn: async () => {
-			const { data } = await api.get(`/api/reservation/apartment/${id}`);
-			return Array.isArray(data) ? data : data.reservations ?? [];
+			if (!id) {
+				throw new Error("No se indicó el departamento para consultar la disponibilidad.");
+			}
+
+			const reservations: Reserva[] = [];
+			for (let pageNumber = 1; ; pageNumber += 1) {
+				const page = await getAdminReservationsByApartment(
+					id,
+					pageNumber,
+					RESERVATIONS_PAGE_SIZE,
+					AdminReservationDateFilter.Future,
+				);
+				reservations.push(
+					...page.data.map((reservation) => ({
+						id: reservation.reservationId,
+						apartmentId: reservation.apartmentId,
+						checkInDate: reservation.checkInDate,
+						checkOutDate: reservation.checkOutDate,
+						reservationState: reservation.state,
+					})),
+				);
+
+				if (pageNumber >= page.totalPages) return reservations;
+			}
 		},
 		enabled: Boolean(id),
 		meta: { errorMessage: "No pudimos cargar la disponibilidad de este departamento" },
-  });
+	});
 
 	const departamento = query.data;
 
@@ -123,10 +151,23 @@ export default function DepartamentoDetallePage() {
 							<button
 								type="button"
 								onClick={() => setShowCalendar(true)}
+								disabled={reservationsQuery.isFetching || reservationsQuery.isError}
 								className="ui-button ui-button-md ui-button-block bg-primary text-primary-foreground"
 							>
-								Reservar departamento
+								{reservationsQuery.isFetching ? "Cargando disponibilidad..." : "Reservar departamento"}
 							</button>
+							{reservationsQuery.isError && (
+								<p className="mt-2 text-sm text-red-700" role="alert">
+									No se pudo cargar la disponibilidad.{" "}
+									<button
+										type="button"
+										onClick={() => void reservationsQuery.refetch()}
+										className="font-semibold underline"
+									>
+										Reintentar
+									</button>
+								</p>
+							)}
 						</div>
 					</div>
 

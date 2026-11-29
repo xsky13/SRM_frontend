@@ -350,7 +350,7 @@ export default function AdminReservasPage() {
 					parseDateOnly(checkInDate),
 					parseDateOnly(checkOutDate),
 				),
-			) + 1;
+			);
 
 		return price * diff;
 	}

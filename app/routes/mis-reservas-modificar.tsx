@@ -15,6 +15,7 @@ import {
 	serializeDateOnly,
 } from "~/utils/dateOnly";
 import { trackedFetch } from "~/utils/requestProgress";
+import { calculateRangePrice } from "~/utils/price";
 
 const apiBaseUrl = import.meta.env.VITE_API_URL;
 const monthFormatter = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
@@ -151,10 +152,8 @@ export default function MisReservasModificarPage() {
 	);
 
 	const selectedDays = rangeStart && rangeEnd
-		? Math.abs(differenceInCalendarDays(rangeStart, rangeEnd)) + 1
+		? Math.abs(differenceInCalendarDays(rangeStart, rangeEnd))
 		: 0;
-	const checkoutDate = rangeEnd ? new Date(rangeEnd) : undefined;
-	checkoutDate?.setDate(checkoutDate.getDate() + 1);
 
 	const originalTotal = reservaQuery.data ?
 		reservaQuery.data.fullCost : 0;
@@ -189,7 +188,7 @@ export default function MisReservasModificarPage() {
 		return existingReservations.some((reservation) => {
 			const start = dateKey(parseDateOnly(reservation.checkInDate));
 			const end = dateKey(parseDateOnly(reservation.checkOutDate));
-			return current >= start && current <= end && (
+			return current >= start && current < end && (
 				reservation.reservationState === ReservationState.ConfirmedPaymentIncomplete ||
 				reservation.reservationState === ReservationState.ConfirmedPaymentComplete ||
 				reservation.reservationState === ReservationState.PaymentPending
@@ -199,7 +198,7 @@ export default function MisReservasModificarPage() {
 
 	const rangeHasReservedDay = (start: Date, end: Date) => {
 		const { startDate, endDate } = normalizeRange(start, end);
-		for (const day = new Date(startDate); day <= endDate; day.setDate(day.getDate() + 1)) {
+		for (const day = new Date(startDate); day < endDate; day.setDate(day.getDate() + 1)) {
 			if (isReservedDay(day)) return true;
 		}
 		return false;
@@ -213,15 +212,20 @@ export default function MisReservasModificarPage() {
 	};
 
 	const handleDayClick = (day: Date) => {
-		if (!isSelectableDay(day) || isReservedDay(day)) return;
+		if (!isSelectableDay(day)) return;
 		setDateSelectionError(null);
 		if (!rangeStart || rangeEnd) {
+			if (isReservedDay(day)) return;
 			setRangeStart(day);
 			setRangeEnd(undefined);
 			return;
 		}
 
 		const { startDate, endDate } = normalizeRange(rangeStart, day);
+		if (startDate.getTime() === endDate.getTime()) {
+			setDateSelectionError("La fecha de salida debe ser posterior a la fecha de ingreso.");
+			return;
+		}
 		if (rangeHasReservedDay(startDate, endDate)) {
 			setDateSelectionError("El rango seleccionado incluye días que ya están reservados.");
 			clearDateSelection();
@@ -388,7 +392,7 @@ export default function MisReservasModificarPage() {
 		: 0;
 	const requiresPaidModification = Boolean(
 		reservaQuery.data &&
-		Math.max(1, selectedDays - 1) > oldReservationDays &&
+		selectedDays > oldReservationDays &&
 		(
 			reservaQuery.data.state === ReservationState.ConfirmedPaymentIncomplete ||
 			reservaQuery.data.state === ReservationState.ConfirmedPaymentComplete
@@ -428,9 +432,9 @@ export default function MisReservasModificarPage() {
 		newDate.setTime(newDate.getTime() + hours * 60 * 60 * 1000); // or hours * 3_600_000
 		return newDate.getUTCDate();
 	}
-	
+
 	const allowedTime = new Date(reservaQuery.data.checkInDate).getTime() - 60 * 60 * 1000;
-    if (Date.now() > allowedTime)
+	if (Date.now() > allowedTime)
 		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">
 			<Link
 				to={`/reservas/${reservaQuery.data.reservationId}`}
@@ -505,13 +509,18 @@ export default function MisReservasModificarPage() {
 								day ? (() => {
 									const selected = isBetween(day, rangeStart, rangeEnd) || Boolean(rangeStart && dateKey(day) === dateKey(rangeStart));
 									const conflict = isReservedDay(day);
+									const canSelectAsCheckout = Boolean(
+										rangeStart &&
+										!rangeEnd &&
+										dateKey(day) > dateKey(rangeStart),
+									);
 									return (
 										<button
 											key={dateKey(day)}
 											type="button"
-											disabled={conflict || !isSelectableDay(day)}
+											disabled={(conflict && !canSelectAsCheckout) || !isSelectableDay(day)}
 											onClick={() => handleDayClick(day)}
-											className={`aspect-square rounded-sm border border-transparent p-0.5 transition flex h-full items-center justify-center text-xs font-semibold ${conflict
+											className={`aspect-square rounded-sm border border-transparent p-0.5 transition flex h-full items-center justify-center text-xs font-semibold ${conflict && !canSelectAsCheckout
 												? "cursor-not-allowed border-[#e7a4a4] bg-[#fde2e2] text-[#b42318]"
 												: !isSelectableDay(day)
 													? "cursor-not-allowed bg-[#f0efe9] text-[#a6a29a]"
@@ -519,7 +528,7 @@ export default function MisReservasModificarPage() {
 														? "bg-[#385347] text-white shadow-sm"
 														: "bg-[#edf2e8] text-[#385347] hover:bg-[#dce8d8]"
 												}`}
-											aria-label={`${day.getDate()} de ${monthFormatter.format(month)}${conflict ? ", reservado" : ", disponible"}`}
+											aria-label={`${day.getDate()} de ${monthFormatter.format(month)}${conflict && canSelectAsCheckout ? ", disponible como fecha de salida" : conflict ? ", reservado" : ", disponible"}`}
 										>
 											{day.getDate()}
 										</button>
@@ -532,16 +541,19 @@ export default function MisReservasModificarPage() {
 							{!rangeStart
 								? "Elegí el primer día de estadía."
 								: !rangeEnd
-									? "Entrada seleccionada. Ahora seleccioná hasta qué noche querés quedarte. Podés seleccionar la misma fecha para reservar una sola noche. La salida será al día siguiente."
+									? "Entrada seleccionada. Ahora elegí la fecha de salida."
 									: "Para empezar una nueva selección, elegí otra fecha."}
 						</p>
 
 						<div className="mt-4 flex flex-wrap gap-4 border-t border-[#ece7df] pt-3 text-xs text-[#4d5b55]">
 							<span className="inline-flex items-center gap-1.5"><CircleCheck size={14} className="text-[#6b8b63]" /> Disponible</span>
 							<span className="inline-flex items-center gap-1.5"><CircleX size={14} className="text-[#c7765a]" /> Reservado</span>
-							{rangeStart && rangeEnd && checkoutDate && (
-								<span className="w-full text-[#385347]">
-									{dateKeyReadable(rangeStart)} a {dateKeyReadable(rangeEnd)} (salida el {dateKeyReadable(checkoutDate)})
+							{rangeStart && rangeEnd && (
+								<span className="w-full text-[#385347] text-sm">
+									Del <span className="font-medium">{dateKeyReadable(rangeStart)}</span> al {" "}
+									<span className="font-medium">{dateKeyReadable(rangeEnd)}</span> {" "}
+									· {selectedDays} {selectedDays === 1 ? "noche" : "noches"}
+									· {formatPrice(calculateRangePrice(rangeStart, rangeEnd, reservaQuery.data.apartment?.price ?? 0))}
 								</span>
 							)}
 						</div>
@@ -568,7 +580,7 @@ export default function MisReservasModificarPage() {
 							onClick={handleContinueToPayment}
 							className="ui-button ui-button-md ui-button-block mt-4"
 						>
-							{rangeStart && rangeEnd ? `Continuar con ${selectedDays} ${selectedDays === 1 ? "día" : "días"}` : "Seleccioná fechas"}
+							{rangeStart && rangeEnd ? `Continuar con ${selectedDays} ${selectedDays === 1 ? "noche" : "noches"}` : "Seleccioná fechas"}
 						</button>
 					</div>
 				) : step === "payment" ? (

@@ -13,6 +13,7 @@ import { trackedFetch } from "~/utils/requestProgress";
 import { Link2, SquareArrowOutUpRight, SquareArrowUpRight } from "lucide-react";
 import {
 	addDaysToDateOnly,
+	differenceInCalendarDays,
 	formatDateOnly,
 	parseDateOnly,
 	serializeDateOnly,
@@ -433,7 +434,9 @@ export default function ReservaPage() {
 	// to check if user can edit reservation 
 	const allowedEditTime = new Date(reservation.checkInDate).getTime() - 24 * 60 * 60 * 1000; // ! added -24
 
-	const isInPast = new Date(reservation.checkOutDate).getTime() < Date.now() + 24 * 60 * 60 * 1000; // ! el usuario puede pagar hasta 24 horas despues 
+	const isInPast = new Date(reservation.checkOutDate).getTime() < Date.now(); // ! el usuario puede pagar hasta 24 horas despues 
+
+	const nights = differenceInCalendarDays(new Date(reservation.checkInDate), new Date(reservation.checkOutDate))
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
@@ -445,18 +448,21 @@ export default function ReservaPage() {
 							En: <Link to={"/departamento/" + reservation.apartmentId} className="underline">{activeReservation.apartment?.name ?? "Departamento no disponible"}</Link>
 						</p>
 					</div>
-					<p className="text-2xl font-bold text-[#202722]">Monto total: {formatPrice(total)}</p>
+					<div>
+						<p className="text-2xl"><span className="tracking-tight">Monto total:</span> <span className="font-bold">{formatPrice(total)}</span></p>
+						<p className="text-muted-foreground">Estadía de {nights} noche{nights > 1 && 's'}</p>
+					</div>
 				</div>
 
 				<div className="mt-8 px-3 py-2 border border-[#e0ded5] bg-[#fffdf9] grid grid-cols-1 overflow-hidden rounded-lg bg-[#fffdf9] sm:grid-cols-2 xl:grid-cols-4">
 					<div className=" p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Inicio</p>
+						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Check-in</p>
 						<p className="mt-2 text-xl font-semibold leading-tight text-[#202722]">
 							{formatDate(activeReservation.checkInDate)}
 						</p>
 					</div>
 					<div className=" p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Fin</p>
+						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Check-out</p>
 						<p className="mt-2 text-xl font-semibold leading-tight text-[#202722]">
 							{formatDate(activeReservation.checkOutDate)}
 						</p>
@@ -478,7 +484,6 @@ export default function ReservaPage() {
 					</div>
 				</div>
 				<p className="my-3">
-					La entrada al departamento es el {formatDate(activeReservation.checkInDate)} a la tarde, y la salida el {formatDate(addDaysToDateOnly(activeReservation.checkOutDate, 1))} a la mañana.
 					{activeReservation.state == ReservationState.NotConfirmed && <strong> Mientras que su reserva no este confirmada, otra persona puede hacer una reserva en el mismo plazo que usted.</strong>}
 				</p>
 
