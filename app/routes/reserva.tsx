@@ -10,7 +10,7 @@ import api, { cancelReservation } from "~/utils/api";
 import { ReservationState } from "~/types/Reserva";
 import { PaymentStatus, type ReservationDetail } from "~/types/ReservationDetail";
 import { trackedFetch } from "~/utils/requestProgress";
-import { Link2, SquareArrowOutUpRight, SquareArrowUpRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, SquareArrowOutUpRight } from "lucide-react";
 import {
 	addDaysToDateOnly,
 	differenceInCalendarDays,
@@ -368,17 +368,19 @@ export default function ReservaPage() {
 		amount: number;
 	}) {
 		return (
-			<article className="flex min-h-80 flex-col border border-[#e0ded5] bg-[#fffdf9]  p-8">
-				<h2 className="text-center font-serif text-3xl font-bold text-[#385347]">
-					{title}
-				</h2>
-				<p className="mt-3 max-w-md text-sm">{description}</p>
-				<p className="mt-3 text-sm font-semibold">{formatPrice(amount)}</p>
+			<article className="flex flex-col rounded-sm border border-[#e0ded5] bg-[#fffdf9] p-5">
+				<div className="flex items-start justify-between gap-4">
+					<div>
+						<h3 className="font-serif text-2xl font-normal text-[#385347]">{title}</h3>
+						<p className="mt-1 text-sm leading-6 text-[#68716a]">{description}</p>
+					</div>
+					<p className="shrink-0 text-lg font-semibold text-[#385347]">{formatPrice(amount)}</p>
+				</div>
 				{showCardForm && paymentOption === option && !paymentApproved ? (
-					<div className="mt-4 rounded-md border border-[#e0ded5] bg-[#f8f4ef] p-3">
+					<div className="mt-5 border-t border-[#e8e4da] pt-4">
 						{isProcessingPayment ? (
 							<div
-								className="flex min-h-64 flex-col items-center justify-center gap-3 text-[#385347]"
+								className="flex min-h-48 flex-col items-center justify-center gap-3 text-[#385347]"
 								role="status"
 								aria-live="polite"
 							>
@@ -424,7 +426,7 @@ export default function ReservaPage() {
 							setPaymentApproved(false);
 							setShowCardForm(true);
 						}}
-						className="ui-button ui-button-sm mt-auto self-center"
+						className="ui-button ui-button-sm mt-5 self-start"
 					>
 						{option == "rest" ? "Completar pago" : "Confirmar reserva"}
 					</button>
@@ -442,150 +444,165 @@ export default function ReservaPage() {
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
-			<section className="mx-auto max-w-7xl px-5 py-8 md:px-8">
-				<div className="flex flex-wrap items-end justify-between gap-5">
+			<section className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-12">
+				<Link
+					to="/reservas"
+					className="mb-7 pb-4 flex gap-1 items-center text-primary font-medium"
+					// className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-[#385347]"
+				>
+					<ChevronLeft />
+					Mis reservas
+				</Link>
+
+				<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
 					<div>
-						<h1 className="font-serif text-5xl tracking-tighter text-[#202722]">Reserva</h1>
-						<p className="mt-2 text-sm text-[#68716a]">
-							En: <Link to={"/departamento/" + reservation.apartmentId} className="underline">{activeReservation.apartment?.name ?? "Departamento no disponible"}</Link>
-						</p>
+						<p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#de8061]">Detalle de reserva</p>
+						<h1 className="mt-1 font-serif text-4xl font-normal tracking-[-0.04em] text-[#385347] md:text-5xl">
+							Tu estadía
+						</h1>
 					</div>
-					<div>
-						<p className="text-2xl"><span className="tracking-tight">Monto total:</span> <span className="font-bold">{formatPrice(total)}</span></p>
-						<p className="text-muted-foreground">Estadía de {nights} noche{nights > 1 && 's'}</p>
+					<span
+						className={`inline-flex rounded-full border px-3 py-1.5 text-sm font-semibold ${getReservationStateClass(reservationState)}`}
+					>
+						{getReservationStateLabel(reservationState)}
+					</span>
+				</div>
+
+				<div className="overflow-hidden rounded-sm border border-[#e0ded5] bg-[#fffdf9]">
+					<div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e8e4da] px-5 py-5 md:px-7">
+						<div>
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Alojamiento</p>
+							<Link
+								to={`/departamento/${activeReservation.apartmentId}`}
+								className="mt-1 inline-flex items-center gap-2 font-serif text-2xl text-[#385347]"
+							>
+								{activeReservation.apartment?.name ?? "Departamento no disponible"}
+								<SquareArrowOutUpRight size={16} />
+							</Link>
+						</div>
+						<div className="text-left sm:text-right">
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Total de la estadía</p>
+							<p className="mt-1 text-2xl font-semibold tracking-tight text-[#385347]">{formatPrice(total)}</p>
+							<p className="text-sm text-[#68716a]">{nights} noche{nights === 1 ? "" : "s"}</p>
+						</div>
+					</div>
+					<div className="grid gap-5 px-5 py-5 sm:grid-cols-2 md:px-7">
+						<div>
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Ingreso</p>
+							<p className="mt-1 text-lg font-semibold text-[#202722]">{formatDate(activeReservation.checkInDate)}</p>
+						</div>
+						<div>
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Salida</p>
+							<p className="mt-1 text-lg font-semibold text-[#202722]">{formatDate(activeReservation.checkOutDate)}</p>
+						</div>
 					</div>
 				</div>
 
-				<div className="mt-8 px-3 py-2 border border-[#e0ded5] bg-[#fffdf9] grid grid-cols-1 overflow-hidden rounded-lg bg-[#fffdf9] sm:grid-cols-2 xl:grid-cols-4">
-					<div className=" p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Check-in</p>
-						<p className="mt-2 text-xl font-semibold leading-tight text-[#202722]">
-							{formatDate(activeReservation.checkInDate)}
-						</p>
-					</div>
-					<div className=" p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Check-out</p>
-						<p className="mt-2 text-xl font-semibold leading-tight text-[#202722]">
-							{formatDate(activeReservation.checkOutDate)}
-						</p>
-					</div>
-					<div className=" p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Ubicación </p>
-						<Link to={`/departamento/${reservation.apartmentId}`} target="_blank" className="mt-2 break-words text-lg font-semibold leading-snug text-[#202722] flex gap-2 align-items-center">
-							{activeReservation.apartment?.name ?? "Departamento no disponible"}
-							<SquareArrowOutUpRight className="w-5" />
-						</Link>
-					</div>
-					<div className="p-4">
-						<p className="text-xs font-bold uppercase tracking-wider text-[#68716a]">Estado</p>
-						<span
-							className={`mt-2 inline-flex max-w-full rounded-full border px-3 py-1.5 text-sm font-bold leading-snug ${getReservationStateClass(reservationState)}`}
-						>
-							{getReservationStateLabel(reservationState)}
-						</span>
-					</div>
-				</div>
-				<p className="my-3">
-					{activeReservation.state == ReservationState.NotConfirmed && <strong> Mientras que su reserva no este confirmada, otra persona puede hacer una reserva en el mismo plazo que usted.</strong>}
-				</p>
+				{reservationState === ReservationState.NotConfirmed && (
+					<p className="mt-4 border-l-2 border-[#de8061] bg-[#f1ece2] px-4 py-3 text-sm leading-6 text-[#59645d]">
+						La reserva se confirma al completar el pago. Hasta entonces, las fechas podrían ser reservadas por otra persona.
+					</p>
+				)}
 
 				{showCompleteInfoOnly ? (
-					<div className="mt-8 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-6 text-[#202722]">
-						<h2 className="font-serif text-3xl text-[#385347]">Información de la reserva</h2>
-						<div className="mt-4 space-y-2 text-sm text-[#68716a]">
-							<p>
-								<strong className="text-[#202722]">Total:</strong> {formatPrice(total)}
-							</p>
-							{
-								reservation.payments.some(p => p.isSign) && <p>
-									<strong className="text-[#202722]">Seña pagada:</strong> {formatPrice(deposit)}
-								</p>
-							}
-							<p>
-								<strong className="text-[#202722]">Estado:</strong>
-								&nbsp;{getReservationStateLabel(reservationState)}
-							</p>
-							<p>
-								<strong className="text-[#202722]">Saldo restante:</strong>
-								{" "}{formatPrice(remaining)}
-							</p>
+					<div className="mt-6 grid gap-4 rounded-sm border border-[#d7ded1] bg-[#edf2e8] p-5 sm:grid-cols-3">
+						<div>
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Total</p>
+							<p className="mt-1 font-semibold text-[#385347]">{formatPrice(total)}</p>
+						</div>
+						{reservation.payments.some((payment) => payment.isSign) && (
+							<div>
+								<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Seña pagada</p>
+								<p className="mt-1 font-semibold text-[#385347]">{formatPrice(deposit)}</p>
+							</div>
+						)}
+						<div>
+							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Saldo restante</p>
+							<p className="mt-1 font-semibold text-[#385347]">{formatPrice(remaining)}</p>
 						</div>
 					</div>
 				) : isInPast ? (
-					<div className="mt-8 italic text-muted-foreground">
+					<div className="mt-6 border border-[#e0ded5] bg-[#fffdf9] px-5 py-4 text-sm text-[#68716a]">
 						No se pueden agregar pagos a una reserva pasada
 					</div>
 				) : canPayDeposit || canPayFull || canPayRest ? (
 					<>
-						<p className="text-muted-foreground text-sm mt-5">Si prefiere hacer un pago en efectivo o persona, contáctese con el administrador.</p>
-						<div className="mt-3 grid gap-8 md:grid-cols-2">
+						<div className="mb-4 mt-8">
+							<h2 className="font-serif text-3xl font-normal tracking-[-0.03em] text-[#385347]">
+								{canPayRest ? "Completar el pago" : "Elegí cómo pagar"}
+							</h2>
+							<p className="mt-1 text-sm text-[#68716a]">
+								Para pagar en efectivo o coordinar otra forma de pago, contactate con el administrador.
+							</p>
+						</div>
+						<div className="grid items-start gap-4 md:grid-cols-2">
 							{canPayDeposit &&
 								renderPaymentOptionCard({
 									title: "Pagar seña",
 									description:
-										"Confirmar la reserva pagando un porcentaje ahora, y pagar el resto más tarde",
+										"Confirmá la reserva con el 10% y aboná el saldo más adelante.",
 									option: "deposit",
 									amount: deposit,
 								})}
 							{canPayFull &&
 								renderPaymentOptionCard({
-									title: "Pagar reserva completa",
-									description: "Asegurar la reserva pagando el monto total ahora",
+									title: "Pagar todo",
+									description: "Confirmá la reserva abonando el total ahora.",
 									option: "full",
 									amount: total,
 								})}
 							{canPayRest && renderPaymentOptionCard({
 								title: "Pagar resto",
-								description: "Completar el pago pendiente de la reserva",
+								description: "Completá el pago pendiente de la reserva.",
 								option: "rest",
 								amount: total,
 							})}
 						</div>
 					</>
 				) : (
-					<div className="mt-8 italic text-muted-foreground">
+					<div className="mt-6 border border-[#e0ded5] bg-[#fffdf9] px-5 py-4 text-sm text-[#68716a]">
 						No hay forma de pago disponible para esta reserva.
 					</div>
 				)}
 
-				{paymentError && <p className="mt-4 text-sm text-[#b74f3d]">{paymentError}</p>}
-				{paymentApproved && (
-					<p className="mt-4 text-sm font-semibold text-[#2d6a4f]">Pago aprobado correctamente.</p>
+				{(paymentError || paymentApproved) && (
+					<p className={`mt-4 text-sm ${paymentError ? "text-[#b74f3d]" : "font-semibold text-[#2d6a4f]"}`} role={paymentError ? "alert" : "status"}>
+						{paymentError ?? "Pago aprobado correctamente."}
+					</p>
 				)}
-				<div className="mt-6 flex justify-end gap-3">
-					{
-						reservation.state != ReservationState.Cancelled &&
-						!isWithin24HoursOfCheckIn(reservation.checkInDate) &&
-						<button
-							type="button"
-							onClick={() => navigate(`/reservas/${id}/modificar`)}
-							className="ui-button ui-button-md min-w-44 bg-[#385347] text-white"
-						>
-							Modificar reserva
-						</button>
-					}
-					{(canPayDeposit || canPayFull) && !isWithin24HoursOfCheckIn(reservation.checkInDate) ? (
+				<div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-[#dddacf] pt-5">
+					{reservation.state !== ReservationState.Cancelled &&
+						!isWithin24HoursOfCheckIn(reservation.checkInDate) && (
+							<Link
+								type="button"
+								to={`/reservas/${id}/modificar`}
+								className="ui-button ui-button-md"
+							>
+								Modificar reserva
+							</Link>
+						)}
+					{(canPayDeposit || canPayFull) && !isWithin24HoursOfCheckIn(reservation.checkInDate) && (
 						<button
 							type="button"
 							onClick={() => setIsCancelDialogOpen(true)}
 							disabled={cancelMutation.isPending}
-							className="ui-button ui-button-md min-w-44 bg-[#a90000] text-white"
+							className="ui-button ui-button-md border-[#b74f3d] text-[#a84032] hover:border-[#a84032]"
 						>
 							Cancelar reserva
 						</button>
-					) : null}
+					)}
 				</div>
 
 				<section
 					aria-labelledby="reservation-payments-title"
-					className="mt-8 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-6"
+					className="mt-9 pt-6"
 				>
 					<div className="flex flex-wrap items-baseline justify-between gap-3">
 						<h2
 							id="reservation-payments-title"
-							className="font-serif text-3xl text-[#385347]"
+							className="font-serif text-3xl font-normal tracking-[-0.03em] text-[#385347]"
 						>
-							Pagos hechos
+							Historial de pagos
 						</h2>
 						<p className="text-sm text-[#68716a]">
 							{activeReservation.payments.length}{" "}
@@ -593,11 +610,11 @@ export default function ReservaPage() {
 						</p>
 					</div>
 					{activeReservation.payments.length > 0 ? (
-						<ul className="mt-5 space-y-3">
+						<ul className="mt-4 divide-y divide-[#e8e4da] border-y border-[#e8e4da]">
 							{activeReservation.payments.map((payment) => (
 								<li
 									key={payment.id}
-									className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-[#ece7df] bg-white p-4"
+									className="flex flex-wrap items-center justify-between gap-4 py-4"
 								>
 									<div>
 										<div className="font-semibold text-[#202722] flex items-center gap-2">
@@ -616,7 +633,7 @@ export default function ReservaPage() {
 											{/* {payment.isRefund ? " · Reembolso" : ""} */}
 										</p>
 									</div>
-									<span className="rounded-full bg-[#edf2e8] px-3 py-1 text-sm font-medium text-[#385347]">
+									<span className="rounded-full bg-[#edf2e8] px-3 py-1 text-xs font-semibold text-[#385347]">
 										{getPaymentStatusLabel(payment.paymentStatus)}
 									</span>
 								</li>
