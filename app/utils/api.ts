@@ -224,10 +224,12 @@ export async function getAdminReservationsByApartment(
 export async function getAdminUsers(
     pageNumber: number,
     pageSize: number,
+    filterGuests = false,
 ): Promise<PagedResponse<UserSearchDto>> {
     return getPagedResponse<UserSearchDto>('/api/user/list', {
         PageNumber: pageNumber,
         PageSize: pageSize,
+        FilterGuests: filterGuests,
     });
 }
 
@@ -242,11 +244,13 @@ export async function searchAdminUsers(
     pageNumber: number,
     pageSize: number,
     query: string,
+    filterGuests = false,
 ): Promise<PagedResponse<UserSearchDto>> {
     return getPagedResponse<UserSearchDto>('/api/user/search', {
         PageNumber: pageNumber,
         PageSize: pageSize,
         query,
+        FilterGuests: filterGuests,
     });
 }
 

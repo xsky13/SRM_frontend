@@ -8,10 +8,13 @@ type ReservationCalendarProps = {
 	startDate?: Date;
 	endDate?: Date;
 	onRangeChange: (startDate?: Date, endDate?: Date) => void;
+	onResetSelection?: () => void;
 	isDateReserved: (date: Date) => boolean;
 	onRangeConflict?: () => void;
 	pricePerNight?: number;
 	disabled?: boolean;
+	resetDisabled?: boolean;
+	resetLabel?: string;
 	allowFutureMonths?: boolean;
 	className?: string;
 };
@@ -77,10 +80,13 @@ export default function ReservationCalendar({
 	startDate,
 	endDate,
 	onRangeChange,
+	onResetSelection,
 	isDateReserved,
 	onRangeConflict,
 	pricePerNight,
 	disabled = false,
+	resetDisabled = false,
+	resetLabel = "Limpiar selección",
 	allowFutureMonths = false,
 	className,
 }: ReservationCalendarProps) {
@@ -193,7 +199,9 @@ export default function ReservationCalendar({
 								key={dateKey(date)}
 								type="button"
 								title={
-									reserved && canSelectAsCheckout
+									reserved && selected
+										? "Fecha reservada y seleccionada en este rango"
+										: reserved && canSelectAsCheckout
 										? "Disponible como fecha de salida"
 										: reserved
 											? "Fecha reservada"
@@ -207,7 +215,7 @@ export default function ReservationCalendar({
 								onClick={() => handleDayClick(date)}
 								className={`aspect-square rounded-sm border border-transparent p-0.5 text-xs font-semibold transition ${
 									reserved
-										? `${canSelectAsCheckout && selectable && !disabled ? "cursor-pointer" : "cursor-not-allowed"} bg-[#f3ddd3] text-[#a85c43]`
+										? `${selected ? "border-[#385347] ring-2 ring-[#385347]/70" : ""} ${canSelectAsCheckout && selectable && !disabled ? "cursor-pointer" : "cursor-not-allowed"} bg-[#f3ddd3] text-[#a85c43]`
 										: !selectable || disabled
 											? "cursor-not-allowed bg-[#f0efe9] text-[#a6a29a]"
 											: selected
@@ -216,11 +224,11 @@ export default function ReservationCalendar({
 								}`}
 								aria-label={`${date.getDate()} de ${monthFormatter.format(month)}${
 									canSelectAsCheckout && reserved
-										? ", disponible como fecha de salida"
+										? ", reservada pero disponible como fecha de salida"
 										: reserved
 											? ", reservado"
 											: ", disponible"
-								}`}
+								}${selected ? ", dentro del rango seleccionado" : ""}`}
 							>
 								{date.getDate()}
 							</button>
@@ -265,6 +273,27 @@ export default function ReservationCalendar({
 				<p className="mt-3 text-sm text-[#b74f3d]" role="alert">
 					{selectionError}
 				</p>
+			)}
+			{(startDate || endDate) && (
+				<div className="mt-3 flex justify-end">
+					<button
+						type="button"
+						disabled={resetDisabled}
+						onClick={() => {
+							setSelectionError(null);
+							if (onResetSelection) {
+								onResetSelection();
+							} else {
+								onRangeChange(undefined, undefined);
+							}
+						}}
+						className="text-sm font-semibold text-[#385347] underline underline-offset-2 hover:text-[#2c4238] disabled:cursor-not-allowed disabled:opacity-50"
+						aria-label={resetLabel}
+						title={resetDisabled ? "Cambiá las fechas antes de restablecer la selección" : undefined}
+					>
+						{resetLabel}
+					</button>
+				</div>
 			)}
 		</div>
 	);

@@ -134,7 +134,7 @@ function UserReservationsModal({
 								<tr>
 									<th scope="col" className="px-4 py-3 font-semibold">Departamento</th>
 									<th scope="col" className="px-4 py-3 font-semibold">Check-in</th>
-									<th scope="col" className="px-4 py-3 font-semibold">Salida</th>
+									<th scope="col" className="px-4 py-3 font-semibold">Check-out</th>
 									<th scope="col" className="px-4 py-3 font-semibold">Estado</th>
 								</tr>
 							</thead>
@@ -180,13 +180,14 @@ export default function AdminUsuariosPage() {
 	const filterTypeParam = searchParams.get("filterType");
 	const appliedSearchType = isUserSearchType(filterTypeParam) ? filterTypeParam : null;
 	const searchQuery = searchParams.get("query")?.trim() ?? "";
+	const filterGuests = searchParams.get("filterGuests") === "true";
 	const isSearchActive = Boolean(appliedSearchType && searchQuery);
 	const [searchInput, setSearchInput] = useState(searchQuery);
 	const [reservationsUser, setReservationsUser] = useState<UserSearchDto | null>(null);
 	const usersQuery = useQuery({
-		queryKey: ["admin-users", pageNumber, pageSize, appliedSearchType, searchQuery],
+		queryKey: ["admin-users", pageNumber, pageSize, appliedSearchType, searchQuery, filterGuests],
 		queryFn: async () => {
-			if (!isSearchActive) return getAdminUsers(pageNumber, pageSize);
+			if (!isSearchActive) return getAdminUsers(pageNumber, pageSize, filterGuests);
 			if (appliedSearchType === "id") {
 				const user = await getAdminUserById(searchQuery);
 				return {
@@ -197,7 +198,7 @@ export default function AdminUsuariosPage() {
 					totalRecords: 1,
 				};
 			}
-			return searchAdminUsers(pageNumber, pageSize, searchQuery);
+			return searchAdminUsers(pageNumber, pageSize, searchQuery, filterGuests);
 		},
 		meta: { silent: true },
 	});
@@ -247,6 +248,7 @@ export default function AdminUsuariosPage() {
 			page: "1",
 			filterType: searchType,
 			query,
+			filterGuests: searchType === "id" || !filterGuests ? null : "true",
 		});
 	}
 
@@ -291,7 +293,13 @@ export default function AdminUsuariosPage() {
 						onChange={(event) => {
 							const value = event.target.value;
 							if (!isUserSearchType(value)) return;
-							updateSearchParameters({ searchType: value }, true);
+							updateSearchParameters(
+								{
+									searchType: value,
+									filterGuests: value === "id" ? null : filterGuests ? "true" : null,
+								},
+								true,
+							);
 						}}
 						className="rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-3 py-2 text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347]"
 					>
@@ -299,6 +307,22 @@ export default function AdminUsuariosPage() {
 						<option value="id">ID de usuario</option>
 					</select>
 				</label>
+				{searchType !== "id" && appliedSearchType !== "id" && (
+					<label className="flex items-center gap-2 pb-2 text-sm text-[#4d5b55]">
+						<input
+							type="checkbox"
+							checked={filterGuests}
+							onChange={(event) => {
+								updateSearchParameters({
+									page: "1",
+									filterGuests: event.target.checked ? "true" : null,
+								});
+							}}
+							className="size-4 accent-[#385347]"
+						/>
+						Filtrar usuarios sin cuenta
+					</label>
+				)}
 				<label className="flex min-w-64 flex-1 flex-col gap-1.5 text-sm font-medium text-[#385347]">
 					{searchType === "id" ? "ID de usuario" : "Nombre, apellido o email"}
 					<input

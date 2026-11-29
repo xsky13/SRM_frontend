@@ -173,11 +173,15 @@ export default function MisReservasModificarPage() {
 		return hasReservedDateInRange(start, end, isReservedDay);
 	};
 
-	const clearDateSelection = () => {
-		// setRangeStart(undefined);
-		// setRangeEnd(undefined);
-		setRangeStart(reservaQuery.data != null ? parseDateOnly(reservaQuery.data.checkInDate) : undefined);
-		setRangeEnd(reservaQuery.data != null ? parseDateOnly(reservaQuery.data.checkOutDate) : undefined);
+	const restoreOriginalDateSelection = () => {
+		if (!reservaQuery.data) return;
+
+		const originalCheckIn = parseDateOnly(reservaQuery.data.checkInDate);
+		setRangeStart(originalCheckIn);
+		setRangeEnd(parseDateOnly(reservaQuery.data.checkOutDate));
+		setMonth(
+			new Date(originalCheckIn.getFullYear(), originalCheckIn.getMonth(), 1),
+		);
 	};
 
 	const handleContinueToPayment = () => {
@@ -189,7 +193,7 @@ export default function MisReservasModificarPage() {
 			return;
 		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
-			clearDateSelection();
+			restoreOriginalDateSelection();
 			setDateSelectionError("El rango seleccionado incluye días que ya están reservados.");
 			return;
 		}
@@ -208,7 +212,7 @@ export default function MisReservasModificarPage() {
 		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
 			const message = "El rango seleccionado incluye días que ya están reservados.";
-			clearDateSelection();
+			restoreOriginalDateSelection();
 			setStep("dates");
 			setDateSelectionError(message);
 			setPaymentError(null);
@@ -284,7 +288,7 @@ export default function MisReservasModificarPage() {
 			return;
 		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
-			clearDateSelection();
+			restoreOriginalDateSelection();
 			setStep("dates");
 			setDateSelectionError("El rango seleccionado incluye días que ya están reservados.");
 			setPaymentError(null);
@@ -443,14 +447,29 @@ export default function MisReservasModificarPage() {
 								setRangeEnd(endDate);
 								setDateSelectionError(null);
 							}}
+							onResetSelection={() => {
+								restoreOriginalDateSelection();
+								setDateSelectionError(null);
+							}}
 							isDateReserved={isReservedDay}
 							onRangeConflict={() => {
-								clearDateSelection();
+								restoreOriginalDateSelection();
 								setDateSelectionError(null);
 							}}
 							pricePerNight={reservaQuery.data.apartment?.price ?? 0}
 							disabled={isLoadingAvailability || Boolean(availabilityError)}
+							resetDisabled={isUnchangedDateRange}
+							resetLabel="Restaurar fechas originales"
 						/>
+
+						{rangeEnd && isReservedDay(rangeEnd) && (
+							<p
+								className="mt-3 rounded-md border border-[#d8d5ca] bg-[#f5f2ec] px-3 py-2 text-sm text-[#4d5b55]"
+								role="note"
+							>
+								El día en rojo con borde verde está reservado para el check-in de otra persona y también es el día de salida de tu reserva. Como el día de salida no cuenta como noche de estadía, ambas reservas no se superponen.
+							</p>
+						)}
 
 						{isLoadingAvailability && (
 							<LoadingState

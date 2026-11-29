@@ -91,8 +91,8 @@ export default function AdminCrearReservaPage() {
 		queryKey: ["admin-users", "reservation-create", userPageNumber, userPageSize, userSearchQuery],
 		queryFn: () =>
 			userSearchQuery
-				? searchAdminUsers(userPageNumber, userPageSize, userSearchQuery)
-				: getAdminUsers(userPageNumber, userPageSize),
+				? searchAdminUsers(userPageNumber, userPageSize, userSearchQuery, true)
+				: getAdminUsers(userPageNumber, userPageSize, true),
 		enabled: isRegisteredUser,
 		meta: { errorMessage: "No pudimos cargar los usuarios." },
 	});
