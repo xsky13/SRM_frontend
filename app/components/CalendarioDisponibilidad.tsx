@@ -1,10 +1,6 @@
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 import {
 	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	CircleCheck,
-	CircleX,
 	CreditCard,
 	X,
 } from "lucide-react";
@@ -12,6 +8,10 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ReservationState, type Reserva } from "~/types/Reserva";
+import ReservationCalendar, {
+	hasReservedDateInRange,
+	normalizeDateRange,
+} from "~/components/ReservationCalendar";
 import api from "~/utils/api";
 import {
 	differenceInCalendarDays,
@@ -31,43 +31,10 @@ interface CalendarioDisponibilidadProps {
 	onClose: () => void;
 }
 
-const monthFormatter = new Intl.DateTimeFormat("es-AR", {
-	month: "long",
-	year: "numeric",
-});
-const weekdayFormatter = new Intl.DateTimeFormat("es-AR", { weekday: "short" });
 const apiBaseUrl = import.meta.env.VITE_API_URL;
-
-const today = new Date();
-const todayStart = new Date(
-	today.getFullYear(),
-	today.getMonth(),
-	today.getDate(),
-);
-const firstAllowedMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-const lastAllowedMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-
-function isSelectableDay(day: Date): boolean {
-	const normalizedDay = new Date(
-		day.getFullYear(),
-		day.getMonth(),
-		day.getDate(),
-	);
-	const normalizedToday = new Date(
-		todayStart.getFullYear(),
-		todayStart.getMonth(),
-		todayStart.getDate(),
-	);
-
-	return normalizedDay.getTime() >= normalizedToday.getTime();
-}
 
 function dateKey(date: Date): string {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function dateKeyReadable(date: Date): string {
-	return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
 }
 
 function isReserved(day: Date, reservas: Reserva[]): boolean {
@@ -86,32 +53,12 @@ function isReserved(day: Date, reservas: Reserva[]): boolean {
 	});
 }
 
-function isBetween(day: Date, start?: Date, end?: Date): boolean {
-	if (!start || !end) return false;
-	const time = day.getTime();
-	return (
-		time >= Math.min(start.getTime(), end.getTime()) &&
-		time <= Math.max(start.getTime(), end.getTime())
-	);
-}
-
 function rangeHasReservation(
 	start: Date,
 	end: Date,
 	reservas: Reserva[],
 ): boolean {
-	const first = new Date(Math.min(start.getTime(), end.getTime()));
-	const last = new Date(Math.max(start.getTime(), end.getTime()));
-
-	for (
-		const day = new Date(first);
-		day < last;
-		day.setDate(day.getDate() + 1)
-	) {
-		if (isReserved(day, reservas)) return true;
-	}
-
-	return false;
+	return hasReservedDateInRange(start, end, (day) => isReserved(day, reservas));
 }
 
 export default function CalendarioDisponibilidad({
@@ -146,59 +93,9 @@ export default function CalendarioDisponibilidad({
 	const [isCreatingReservation, setIsCreatingReservation] = useState(false);
 	const [reservationError, setReservationError] = useState<string | null>(null);
 
-	const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-	const daysInMonth = new Date(
-		month.getFullYear(),
-		month.getMonth() + 1,
-		0,
-	).getDate();
-	const offset = (firstDay.getDay() + 6) % 7;
-	const weekdays = Array.from({ length: 7 }, (_, index) => {
-		const day = new Date(2024, 0, index + 1);
-		return weekdayFormatter.format(day).replace(".", "").slice(0, 2);
-	});
-	const days = Array.from({ length: offset + daysInMonth }, (_, index) =>
-		index < offset
-			? null
-			: new Date(month.getFullYear(), month.getMonth(), index - offset + 1),
-	);
-
-	function normalizeRange(start: Date, end: Date) {
-		// TODO(G10): extraer a hook compartido
-		return start.getTime() <= end.getTime()
-			? { startDate: start, endDate: end }
-			: { startDate: end, endDate: start };
-	}
-
 	function clearDateSelection() {
 		setRangeStart(undefined);
 		setRangeEnd(undefined);
-	}
-
-	function handleDayClick(day: Date) {
-		if (!isSelectableDay(day)) return;
-
-		setReservationError(null);
-		if (!rangeStart || rangeEnd) {
-			if (isReserved(day, reservas)) return;
-			setRangeStart(day);
-			setRangeEnd(undefined);
-			return;
-		}
-
-		const { startDate, endDate } = normalizeRange(rangeStart, day);
-		if (startDate.getTime() === endDate.getTime()) {
-			setReservationError("La fecha de salida debe ser posterior a la fecha de ingreso.");
-			return;
-		}
-		if (rangeHasReservation(startDate, endDate, reservas)) {
-			setReservationError("El rango seleccionado incluye fechas que no están disponibles.");
-			clearDateSelection();
-			return;
-		}
-
-		setRangeStart(startDate);
-		setRangeEnd(endDate);
 	}
 
 	async function handlePaymentSubmit(formData: any): Promise<void> {
@@ -210,7 +107,7 @@ export default function CalendarioDisponibilidad({
 				"La opción de abonar la seña es solo para usuarios logueados.",
 			);
 		}
-		const { startDate, endDate } = normalizeRange(rangeStart, rangeEnd);
+		const { startDate, endDate } = normalizeDateRange(rangeStart, rangeEnd);
 		if (rangeHasReservation(startDate, endDate, reservas)) {
 			const message = "El rango seleccionado incluye fechas que no están disponibles.";
 			clearDateSelection();
@@ -346,7 +243,7 @@ export default function CalendarioDisponibilidad({
 	function confirmDates() {
 		if (!rangeStart || !rangeEnd) return;
 
-		const { startDate, endDate } = normalizeRange(rangeStart, rangeEnd);
+		const { startDate, endDate } = normalizeDateRange(rangeStart, rangeEnd);
 		if (rangeHasReservation(startDate, endDate, reservas)) {
 			setReservationError("El rango seleccionado incluye fechas que no están disponibles.");
 			clearDateSelection();
@@ -410,130 +307,23 @@ export default function CalendarioDisponibilidad({
 
 				{step === "dates" ? (
 					<>
-						{/*navegacion de meses*/}
-						<div className="mt-4 flex items-center justify-between gap-2">
-							<div className="flex items-center gap-2">
-								<button
-									type="button"
-									disabled={month.getTime() <= firstAllowedMonth.getTime()}
-									onClick={() =>
-										setMonth(
-											new Date(month.getFullYear(), month.getMonth() - 1, 1),
-										)
-									}
-									className="ui-icon-button p-1.5 disabled:cursor-not-allowed disabled:opacity-40"
-									aria-label="Mes anterior"
-								>
-									<ChevronLeft size={16} />
-								</button>
-
-								<strong className="min-w-32 text-center text-sm capitalize text-[#385347]">
-									{monthFormatter.format(month)}
-								</strong>
-
-								<button
-									type="button"
-									disabled={month.getTime() >= lastAllowedMonth.getTime()}
-									onClick={() =>
-										setMonth(
-											new Date(month.getFullYear(), month.getMonth() + 1, 1),
-										)
-									}
-									className="ui-icon-button p-1.5 disabled:cursor-not-allowed disabled:opacity-40"
-									aria-label="Mes siguiente"
-								>
-									<ChevronRight size={16} />
-								</button>
-							</div>
-						</div>
-
-						{/* calendario */}
-						<div
-							className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-[#68716a]"
-						>
-							{weekdays.map((day) => (
-								<div key={day} className="py-1 font-bold uppercase">
-									{day}
-								</div>
-							))}
-							{days.map((day, index) =>
-								day ? (
-									(() => {
-										const reserved = isReserved(day, reservas);
-										const canSelectAsCheckout = Boolean(
-											rangeStart &&
-											!rangeEnd &&
-											dateKey(day) > dateKey(rangeStart),
-										);
-										const unavailable = reserved && !canSelectAsCheckout;
-										const selected =
-											isBetween(day, rangeStart, rangeEnd) ||
-											Boolean(
-												rangeStart && dateKey(day) === dateKey(rangeStart),
-											);
-										return (
-											<button
-												key={dateKey(day)}
-												type="button"
-												title={
-													reserved && !canSelectAsCheckout
-														? "Fecha reservada"
-														: canSelectAsCheckout && reserved
-																? "Disponible como fecha de salida"
-															: ""
-												}
-												disabled={unavailable || !isSelectableDay(day)}
-												onClick={() => handleDayClick(day)}
-												className={`aspect-square rounded-sm border border-transparent p-0.5 transition ${reserved
-														? `${canSelectAsCheckout ? "cursor-pointer" : "cursor-not-allowed"} bg-[#f3ddd3] text-[#a85c43]`
-														: !isSelectableDay(day)
-																? "cursor-not-allowed bg-[#f0efe9] text-[#a6a29a]"
-																: selected
-																	? "bg-[#385347] text-white shadow-sm"
-																	: "bg-[#edf2e8] text-[#385347] hover:bg-[#dce8d8]"
-													}`}
-												aria-label={`${day.getDate()} de ${monthFormatter.format(month)}${canSelectAsCheckout && reserved ? ", disponible como fecha de salida" : reserved ? ", reservado" : ", disponible"}`}
-											>
-												<span className="flex h-full items-center justify-center text-xs font-semibold">
-													{day.getDate()}
-												</span>
-											</button>
-										);
-									})()
-								) : (
-									<div key={`empty-${index}`} />
-								),
-							)}
-						</div>
-
-						<p className="mt-3 font-medium text-sm text-muted-foreground" aria-live="polite">
-							{rangeStart && !rangeEnd
-								? "Fecha de entrada seleccionada. Ahora elegí una la fecha de salida."
-								: rangeStart && rangeEnd
-									? "Hacé clic en otra fecha para iniciar una nueva selección."
-									: "Hacé clic en la fecha de entrada y luego en la fecha de salida."}
-						</p>
-
-						<div className="mt-4 flex flex-wrap gap-4 border-t border-[#ece7df] pt-3 text-xs text-[#4d5b55]">
-							{/* <span className="inline-flex items-center gap-1.5">
-								<CircleCheck size={14} className="text-[#6b8b63]" /> Disponible
-							</span>
-							<span className="inline-flex items-center gap-1.5">
-								<CircleX size={14} className="text-[#c7765a]" /> Reservado
-							</span> */}
-							{rangeStart && rangeEnd && (
-								<>
-									<span className="w-full text-[#385347] text-sm my-1">
-										Del <span className="font-medium">{dateKeyReadable(rangeStart)}</span> al {" "}
-										<span className="font-medium">{dateKeyReadable(rangeEnd)}</span> {" "}
-										· {selectedDays} {selectedDays === 1 ? "noche" : "noches"}
-									</span>
-									<span className="w-full text-[#68716a]">
-										La última fecha seleccionada es el día de salida.
-									</span>
-								</>
-							)}
-						</div>
+						<ReservationCalendar
+							month={month}
+							onMonthChange={setMonth}
+							startDate={rangeStart}
+							endDate={rangeEnd}
+							onRangeChange={(startDate, endDate) => {
+								setRangeStart(startDate);
+								setRangeEnd(endDate);
+								setReservationError(null);
+							}}
+							isDateReserved={(date) => isReserved(date, reservas)}
+							onRangeConflict={() => {
+								clearDateSelection();
+								setReservationError(null);
+							}}
+							pricePerNight={pricePerDay}
+						/>
 
 						{reservationError && (
 							<p className="mt-3 text-sm text-[#b74f3d]" role="alert">

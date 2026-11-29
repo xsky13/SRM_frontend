@@ -2,8 +2,24 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DepartamentoData } from "~/models/Departamento";
-import { createAdminReservation, getApartments } from "~/utils/api";
-import { serializeDateOnlyInput } from "~/utils/dateOnly";
+import {
+	AdminReservationDateFilter,
+	createAdminReservation,
+	getAdminReservationsByApartment,
+	getApartments,
+} from "~/utils/api";
+import ReservationCalendar, {
+	hasReservedDateInRange,
+} from "~/components/ReservationCalendar";
+import LoadingState from "~/components/LoadingState";
+import { ReservationState, type Reserva } from "~/types/Reserva";
+import {
+	parseDateOnly,
+	serializeDateOnly,
+	serializeDateOnlyInput,
+} from "~/utils/dateOnly";
+
+const RESERVATIONS_PAGE_SIZE = 100;
 
 type CreateReservationModalProps = {
   isOpen: boolean;
@@ -32,6 +48,25 @@ const initialValues: ReservationFormValues = {
   email: "",
 };
 
+function dateKey(date: Date): string {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function isReservationDateReserved(date: Date, reservations: Reserva[]): boolean {
+	const currentDate = dateKey(date);
+	return reservations.some((reservation) => {
+		const checkInDate = dateKey(parseDateOnly(reservation.checkInDate));
+		const checkOutDate = dateKey(parseDateOnly(reservation.checkOutDate));
+		return (
+			currentDate >= checkInDate &&
+			currentDate < checkOutDate &&
+			(reservation.reservationState === ReservationState.ConfirmedPaymentIncomplete ||
+				reservation.reservationState === ReservationState.ConfirmedPaymentComplete ||
+				reservation.reservationState === ReservationState.PaymentPending)
+		);
+	});
+}
+
 export default function CreateReservationModal({
   isOpen,
   onClose,
@@ -39,11 +74,53 @@ export default function CreateReservationModal({
   const queryClient = useQueryClient();
   const [values, setValues] = useState(initialValues);
   const [isRegisteredUser, setIsRegisteredUser] = useState(true);
+  const [month, setMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
   const apartmentsQuery = useQuery<DepartamentoData[]>({
     queryKey: ["apartments"],
     queryFn: getApartments,
     enabled: isOpen,
   });
+  const reservationsQuery = useQuery<Reserva[]>({
+    queryKey: ["reservations", values.apartmentId],
+    queryFn: async () => {
+      if (!values.apartmentId) {
+        throw new Error("Seleccioná un departamento para consultar la disponibilidad.");
+      }
+
+      const reservations: Reserva[] = [];
+      for (let pageNumber = 1; ; pageNumber += 1) {
+        const page = await getAdminReservationsByApartment(
+          values.apartmentId,
+          pageNumber,
+          RESERVATIONS_PAGE_SIZE,
+          AdminReservationDateFilter.Future,
+        );
+        reservations.push(
+          ...page.data.map((reservation) => ({
+            id: reservation.reservationId,
+            apartmentId: reservation.apartmentId,
+            checkInDate: reservation.checkInDate,
+            checkOutDate: reservation.checkOutDate,
+            reservationState: reservation.state,
+          })),
+        );
+
+        if (pageNumber >= page.totalPages) return reservations;
+      }
+    },
+    enabled: isOpen && Boolean(values.apartmentId),
+    meta: { errorMessage: "No pudimos cargar las reservas futuras de este departamento." },
+  });
+  const selectedRangeUnavailable =
+    values.startDate && values.endDate && reservationsQuery.data
+      ? hasReservedDateInRange(
+          parseDateOnly(values.startDate),
+          parseDateOnly(values.endDate),
+          (date) => isReservationDateReserved(date, reservationsQuery.data),
+        )
+      : false;
 
   const mutation = useMutation({
     mutationFn: createAdminReservation,
@@ -66,11 +143,48 @@ export default function CreateReservationModal({
     setValues((current) => ({ ...current, [field]: value }));
   }
 
+  function selectApartment(apartmentId: string) {
+    setValues((current) => ({
+      ...current,
+      apartmentId,
+      startDate: "",
+      endDate: "",
+    }));
+  }
+
+  function handleCalendarRangeChange(startDate?: Date, endDate?: Date) {
+    setValues((current) => ({
+      ...current,
+      startDate: startDate ? serializeDateOnly(startDate).slice(0, 10) : "",
+      endDate: endDate ? serializeDateOnly(endDate).slice(0, 10) : "",
+    }));
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (reservationsQuery.isFetching) {
+      toast.error("Esperá a que se verifique la disponibilidad.");
+      return;
+    }
+
+    if (reservationsQuery.isError || !reservationsQuery.data) {
+      toast.error("No se pudo verificar la disponibilidad. Intentá nuevamente.");
+      return;
+    }
+
+    if (!values.startDate || !values.endDate) {
+      toast.error("Seleccioná las fechas de ingreso y salida.");
+      return;
+    }
+
     if (values.endDate <= values.startDate) {
       toast.error("La fecha de salida debe ser posterior a la fecha de ingreso.");
+      return;
+    }
+
+    if (selectedRangeUnavailable) {
+      toast.error("El rango seleccionado incluye fechas que no están disponibles.");
       return;
     }
 
@@ -126,7 +240,7 @@ export default function CreateReservationModal({
               <select
                 required
                 value={values.apartmentId}
-                onChange={(event) => updateField("apartmentId", event.target.value)}
+                onChange={(event) => selectApartment(event.target.value)}
                 disabled={apartmentsQuery.isLoading || apartmentsQuery.isError}
                 className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
               >
@@ -151,27 +265,53 @@ export default function CreateReservationModal({
               )}
             </label>
 
-            <label className="block text-sm font-medium text-[#424a44]">
-              Fecha de ingreso
-              <input
-                type="date"
-                required
-                value={values.startDate}
-                onChange={(event) => updateField("startDate", event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+            <div className="sm:col-span-3">
+              <p className="text-sm font-medium text-[#424a44]">Fechas de reserva</p>
+              {!values.apartmentId ? (
+                <p className="mt-2 text-sm text-[#68716a]">
+                  Seleccioná un departamento para consultar su disponibilidad.
+                </p>
+              ) : reservationsQuery.isFetching ? (
+                <LoadingState
+                  variant="inline"
+                  label="Cargando reservas futuras..."
+                  className="mt-2"
+                />
+              ) : null}
+              {reservationsQuery.isError && !reservationsQuery.isFetching && (
+                <p className="mt-2 text-sm text-red-700" role="alert">
+                  No se pudo cargar la disponibilidad.{" "}
+                  <button
+                    type="button"
+                    onClick={() => void reservationsQuery.refetch()}
+                    className="font-semibold underline"
+                  >
+                    Reintentar
+                  </button>
+                </p>
+              )}
+              <ReservationCalendar
+                month={month}
+                onMonthChange={setMonth}
+                startDate={values.startDate ? parseDateOnly(values.startDate) : undefined}
+                endDate={values.endDate ? parseDateOnly(values.endDate) : undefined}
+                onRangeChange={handleCalendarRangeChange}
+                isDateReserved={(date) =>
+                  isReservationDateReserved(date, reservationsQuery.data ?? [])
+                }
+                disabled={
+                  !values.apartmentId ||
+                  reservationsQuery.isFetching ||
+                  reservationsQuery.isError
+                }
+                allowFutureMonths
               />
-            </label>
-            <label className="block text-sm font-medium text-[#424a44]">
-              Fecha de salida
-              <input
-                type="date"
-                required
-                min={values.startDate || undefined}
-                value={values.endDate}
-                onChange={(event) => updateField("endDate", event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
-              />
-            </label>
+              {selectedRangeUnavailable && (
+                <p className="mt-2 text-sm text-red-700" role="alert">
+                  El rango seleccionado incluye fechas que no están disponibles.
+                </p>
+              )}
+            </div>
           </div>
 
           <fieldset>
@@ -270,8 +410,12 @@ export default function CreateReservationModal({
               type="submit"
               disabled={
                 mutation.isPending ||
+                !values.apartmentId ||
                 apartmentsQuery.isLoading ||
                 apartmentsQuery.isError ||
+                reservationsQuery.isFetching ||
+                reservationsQuery.isError ||
+                selectedRangeUnavailable ||
                 apartmentsQuery.data?.length === 0
               }
               className="rounded-lg bg-[#385347] px-4 py-2 text-sm font-semibold text-white
