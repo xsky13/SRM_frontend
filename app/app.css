@@ -43,6 +43,30 @@ body {
   animation: header-menu-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.apartment-gallery-thumbnails {
+  --swiper-navigation-color: #385347;
+}
+
+.apartment-gallery-thumbnails .swiper-button-prev,
+.apartment-gallery-thumbnails .swiper-button-next {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: rgb(255 253 249 / 92%);
+  box-shadow: 0 1px 5px rgb(32 39 34 / 18%);
+}
+
+.apartment-gallery-thumbnails .swiper-navigation-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.apartment-gallery-thumbnails .swiper-button-prev::after,
+.apartment-gallery-thumbnails .swiper-button-next::after {
+  font-size: 0.1rem;
+  font-weight: bold;
+}
+
 @keyframes header-menu-in {
   from {
     opacity: 0;

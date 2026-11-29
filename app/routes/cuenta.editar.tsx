@@ -75,7 +75,7 @@ export default function EditAccountRoute() {
 					<h1 className="font-serif text-5xl font-normal leading-none tracking-[-.05em] text-[#385347]">
 						Editá tus datos
 						<br />
-						<em className="text-[#e28b68]">de cuenta.</em>
+						de cuenta.
 					</h1>
 					<p className="mt-6 max-w-sm leading-7 text-[#68716a]">
 						Mantené actualizada tu información personal y de contacto.

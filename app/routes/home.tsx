@@ -113,7 +113,7 @@ export default function Home() {
 							</h2>
 						</div>
 						<p className="text-sm text-[#68716a]">
-							{apartments.length} propiedades disponibles
+							{apartments.length} departamentos disponibles
 						</p>
 					</div>
 					<div className="grid grid-cols-1 gap-x-5 gap-y-9 md:grid-cols-2 lg:grid-cols-3">

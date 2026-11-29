@@ -1,6 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { A11y, Navigation } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
+import "swiper/css/navigation";
 import type { Departamento } from "~/models/Departamento";
 import type { Reserva } from "~/types/Reserva";
 import ApartmentLocationMap from "~/components/ApartmentLocationMap";
@@ -26,7 +30,6 @@ export default function DepartamentoDetallePage() {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [selectedImageId, setSelectedImageId] = useState<string>();
-	const [selectedImageUrl, setSelectedImageUrl] = useState<string>("https://placehold.co/1000x800?text=Cargando... ");
 	const [showCalendar, setShowCalendar] = useState(false);
 	const authQuery = useAuthentication();
 
@@ -75,10 +78,6 @@ export default function DepartamentoDetallePage() {
 
 	const departamento = query.data;
 
-	useEffect(() => {
-		setSelectedImageUrl(resolveImageUrl(departamento?.coverImgUrl))
-	}, [departamento])
-
 	if (query.isPending) {
 		return <LoadingState label="Cargando departamento..." />;
 	}
@@ -108,32 +107,38 @@ export default function DepartamentoDetallePage() {
 		images.length > 0
 			? images
 			: [{ id: "cover", url: departamento.coverImgUrl, apartmentId: departamento.id }];
-
-	const selectedImage =
-		galleryImages.find((image) => image.id === selectedImageId) ?? galleryImages[0];
+	const selectedImage = galleryImages.find(
+		(image) => image.id === selectedImageId,
+	);
+	const coverImageIndex = galleryImages.findIndex(
+		(image) => image.url === departamento.coverImgUrl,
+	);
+	const selectedImageIndex = selectedImage
+		? galleryImages.findIndex((image) => image.id === selectedImage.id)
+		: coverImageIndex;
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
-      <section className="mx-auto max-w-7xl px-5 pb-8 md:px-8 mt-14">
-        <div className="pb-4">
-				<Link
-					className="ui-button px-3 py-1.5 text-xs uppercase tracking-[0.12em]"
-					to="/"
-				>
-					Volver al listado
-				</Link>
-			</div>
-				<div className="grid items-start gap-16 lg:grid-cols-[0.95fr_1.35fr]">
+			<section className="mx-auto max-w-360 px-5 pb-8 md:px-8 mt-14">
+				<div className="pb-4">
+					<Link
+						className="ui-button px-3 py-1.5 text-xs uppercase tracking-[0.12em]"
+						to="/"
+					>
+						Volver al listado
+					</Link>
+				</div>
+				<div className="grid items-start gap-16 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.35fr)]">
 					<div className="flex flex-col justify-center">
 						<h1 className="font-serif text-5xl tracking-tighter text-[#202722] md:text-6xl">
-							{departamento.name} 
+							{departamento.name}
 						</h1>
 
-						 <p className="mt-4 max-w-md text-base leading-7 text-[#4d5b55]">
+						<p className="mt-4 max-w-md text-base leading-7 text-[#4d5b55]">
 							{departamento.description}
 						</p>
 						<p className="mt-5 mt-4 max-w-md text-base leading-7 text-gray-800 flex items-center gap-2">
-							<MapPin size={15} className="" /> 
+							<MapPin size={15} className="" />
 							{departamento.location}
 						</p>
 
@@ -171,44 +176,62 @@ export default function DepartamentoDetallePage() {
 						</div>
 					</div>
 
-					<div className="space-y-4">
-
-						<div className="ui-border rounded-md bg-[#fffdf9] p-3">
-							<div className="ui-border overflow-hidden rounded-md bg-[#ede9dc]">
+					<div className="min-w-0 space-y-3">
+						<div className="relative overflow-hidden rounded-sm border border-[#e0ded5] bg-[#fffdf9] p-2">
+							<div className="relative aspect-[4/3] max-h-[65vh] w-full overflow-hidden">
 								<img
-									className="h-100 w-full object-cover"
-									src={selectedImageUrl}
-									alt={`${departamento.name}, imagen de portada`}
+									className="block h-full w-full object-cover"
+									src={resolveImageUrl(
+										selectedImage?.url ?? departamento.coverImgUrl,
+									)}
+									alt={
+										selectedImage
+											? `${departamento.name}, vista ${selectedImageIndex + 1}`
+											: `${departamento.name}, imagen de portada`
+									}
 								/>
 							</div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-							{galleryImages.slice(0, 3).map((image, index) => (
-								<button
-									key={image.id}
-									type="button"
-									onClick={() => {
-										setSelectedImageUrl(resolveImageUrl(image.url))
-										setSelectedImageId(image.id)
-									}}
-									className={`aspect-4/3 overflow-hidden rounded-md border-2 bg-[#ede9dc] transition ${
-										selectedImage.id === image.id ? "border-[#e28b68]" : "border-transparent"
-									}`}
-									aria-label={`Mostrar imagen ${index + 1} de ${departamento.name}`}
-								>
-									<img
-										className="h-full w-full object-cover"
-										src={resolveImageUrl(image.url)}
-										alt={`${departamento.name}, vista ${index + 1}`}
-									/>
-								</button>
-							))}
 						</div>
+						<Swiper
+							key={`thumbnails-${departamento.id}`}
+							modules={[A11y, Navigation]}
+							a11y={{
+								prevSlideMessage: "Ver imágenes anteriores",
+								nextSlideMessage: "Ver imágenes siguientes",
+							}}
+							slidesPerView={Math.min(4, galleryImages.length)}
+							spaceBetween={8}
+							watchSlidesProgress
+							navigation={galleryImages.length > 4}
+							className="apartment-gallery-thumbnails !h-auto w-full"
+						>
+							{galleryImages.map((image, index) => (
+								<SwiperSlide key={image.id} className="!h-auto">
+									<button
+										type="button"
+										onClick={() => setSelectedImageId(image.id)}
+										className={`block aspect-[4/3] w-full overflow-hidden rounded-sm border-2 bg-[#ede9dc] transition ${
+											selectedImageIndex === index
+												? "border-[#e28b68]"
+												: "border-transparent opacity-75 hover:opacity-100"
+										}`}
+										aria-label={`Mostrar imagen ${index + 1} de ${departamento.name}`}
+										aria-pressed={selectedImageIndex === index}
+									>
+										<img
+											className="block h-full w-full object-cover"
+											src={resolveImageUrl(image.url)}
+											alt=""
+										/>
+									</button>
+								</SwiperSlide>
+							))}
+						</Swiper>
 					</div>
 				</div>
 			</section>
 
-			<section className="mx-auto max-w-7xl px-5 pb-10 md:px-8">
+			<section className="mx-auto max-w-360 px-5 pb-10 md:px-8">
 				<div className="rounded-md border border-[#e5e7eb] bg-[#fffdf9] p-5 md:p-6">
 					<h2 className="mb-4 font-serif text-3xl tracking-[-0.04em] text-[#385347]">Ubicación</h2>
 
