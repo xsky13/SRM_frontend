@@ -12,14 +12,14 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ReservationState, type Reserva } from "~/types/Reserva";
-import api, { getAdminUserReservations } from "~/utils/api";
+import api from "~/utils/api";
 import {
 	differenceInCalendarDays,
 	parseDateOnly,
 	serializeDateOnly,
 } from "~/utils/dateOnly";
 import { trackedFetch } from "~/utils/requestProgress";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
 interface CalendarioDisponibilidadProps {
 	reservas: Reserva[];
@@ -27,7 +27,6 @@ interface CalendarioDisponibilidadProps {
 	apartmentId: string;
 	apartmentName?: string;
 	apartmentLocation?: string;
-	userId?: string;
 	isAuthenticated: boolean;
 	onClose: () => void;
 }
@@ -87,20 +86,6 @@ function isReserved(day: Date, reservas: Reserva[]): boolean {
 	});
 }
 
-function isPendingForUser(day: Date, reservas: Reserva[]): boolean {
-	const current = dateKey(day);
-	return reservas.some((reserva) => {
-		const start = dateKey(parseDateOnly(reserva.checkInDate));
-		const end = dateKey(parseDateOnly(reserva.checkOutDate));
-		return (
-			Number(reserva.reservationState) === ReservationState.NotConfirmed &&
-			current >= dateKey(new Date(Date.now())) &&
-			current >= start &&
-			current < end
-		);
-	});
-}
-
 function isBetween(day: Date, start?: Date, end?: Date): boolean {
 	if (!start || !end) return false;
 	const time = day.getTime();
@@ -114,7 +99,6 @@ function rangeHasReservation(
 	start: Date,
 	end: Date,
 	reservas: Reserva[],
-	userPendingReservations: Reserva[] = [],
 ): boolean {
 	const first = new Date(Math.min(start.getTime(), end.getTime()));
 	const last = new Date(Math.max(start.getTime(), end.getTime()));
@@ -124,13 +108,10 @@ function rangeHasReservation(
 		day < last;
 		day.setDate(day.getDate() + 1)
 	) {
-		if (
-			isReserved(day, reservas) ||
-			isPendingForUser(day, userPendingReservations)
-		) return true;
+		if (isReserved(day, reservas)) return true;
 	}
 
-	return isPendingForUser(last, userPendingReservations);
+	return false;
 }
 
 export default function CalendarioDisponibilidad({
@@ -139,31 +120,10 @@ export default function CalendarioDisponibilidad({
 	apartmentId,
 	apartmentName,
 	apartmentLocation,
-	userId,
 	isAuthenticated,
 	onClose,
 }: CalendarioDisponibilidadProps) {
 	const navigate = useNavigate();
-	const userReservationsQuery = useQuery({
-		queryKey: ["my-reservations", userId, "all-future"],
-		queryFn: async () => {
-			const reservations = [];
-			for (let pageNumber = 1; ; pageNumber += 1) {
-				const page = await getAdminUserReservations(userId!, pageNumber, 100);
-				reservations.push(...page.data);
-				if (pageNumber >= page.totalPages) return reservations;
-			}
-		},
-		enabled: Boolean(userId),
-		meta: { errorMessage: "No pudimos verificar tus reservas pendientes." },
-	});
-	const userPendingReservations = (userReservationsQuery.data ?? []).filter(
-		(reservation) =>
-			reservation.apartmentId === apartmentId &&
-			Number(reservation.reservationState) === ReservationState.NotConfirmed,
-	);
-	const isVerifyingUserReservations = Boolean(userId) && userReservationsQuery.isFetching;
-	const userReservationsError = Boolean(userId) && userReservationsQuery.isError;
 
 	useEffect(() => {
 		initMercadoPago("TEST-440e66b5-54b5-49f2-9930-3dd2e1baed8e");
@@ -220,10 +180,7 @@ export default function CalendarioDisponibilidad({
 
 		setReservationError(null);
 		if (!rangeStart || rangeEnd) {
-			if (
-				isReserved(day, reservas) ||
-				isPendingForUser(day, userPendingReservations)
-			) return;
+			if (isReserved(day, reservas)) return;
 			setRangeStart(day);
 			setRangeEnd(undefined);
 			return;
@@ -234,8 +191,8 @@ export default function CalendarioDisponibilidad({
 			setReservationError("La fecha de salida debe ser posterior a la fecha de ingreso.");
 			return;
 		}
-		if (rangeHasReservation(startDate, endDate, reservas, userPendingReservations)) {
-			setReservationError("El rango seleccionado incluye fechas que no están disponibles para vos.");
+		if (rangeHasReservation(startDate, endDate, reservas)) {
+			setReservationError("El rango seleccionado incluye fechas que no están disponibles.");
 			clearDateSelection();
 			return;
 		}
@@ -253,13 +210,9 @@ export default function CalendarioDisponibilidad({
 				"La opción de abonar la seña es solo para usuarios logueados.",
 			);
 		}
-		if (isVerifyingUserReservations || userReservationsError) {
-			throw new Error("No se pudieron verificar tus reservas pendientes.");
-		}
-
 		const { startDate, endDate } = normalizeRange(rangeStart, rangeEnd);
-		if (rangeHasReservation(startDate, endDate, reservas, userPendingReservations)) {
-			const message = "El rango seleccionado incluye fechas que no están disponibles para vos.";
+		if (rangeHasReservation(startDate, endDate, reservas)) {
+			const message = "El rango seleccionado incluye fechas que no están disponibles.";
 			clearDateSelection();
 			setStep("dates");
 			setPaymentError(null);
@@ -392,14 +345,10 @@ export default function CalendarioDisponibilidad({
 
 	function confirmDates() {
 		if (!rangeStart || !rangeEnd) return;
-		if (isVerifyingUserReservations || userReservationsError) {
-			setReservationError("No se pudieron verificar tus reservas pendientes. Intentá nuevamente.");
-			return;
-		}
 
 		const { startDate, endDate } = normalizeRange(rangeStart, rangeEnd);
-		if (rangeHasReservation(startDate, endDate, reservas, userPendingReservations)) {
-			setReservationError("El rango seleccionado incluye fechas que no están disponibles para vos.");
+		if (rangeHasReservation(startDate, endDate, reservas)) {
+			setReservationError("El rango seleccionado incluye fechas que no están disponibles.");
 			clearDateSelection();
 			return;
 		}
@@ -511,15 +460,12 @@ export default function CalendarioDisponibilidad({
 								day ? (
 									(() => {
 										const reserved = isReserved(day, reservas);
-										const pendingForUser = isPendingForUser(day, userPendingReservations);
 										const canSelectAsCheckout = Boolean(
 											rangeStart &&
 											!rangeEnd &&
-											dateKey(day) > dateKey(rangeStart) &&
-											!pendingForUser,
+											dateKey(day) > dateKey(rangeStart),
 										);
-										const unavailable =
-											(reserved || pendingForUser) && !canSelectAsCheckout;
+										const unavailable = reserved && !canSelectAsCheckout;
 										const selected =
 											isBetween(day, rangeStart, rangeEnd) ||
 											Boolean(
@@ -532,9 +478,7 @@ export default function CalendarioDisponibilidad({
 												title={
 													reserved && !canSelectAsCheckout
 														? "Fecha reservada"
-														: pendingForUser && !canSelectAsCheckout
-															? "Tenés una reserva pendiente para esta fecha"
-															: canSelectAsCheckout && (reserved || pendingForUser)
+														: canSelectAsCheckout && reserved
 																? "Disponible como fecha de salida"
 															: ""
 												}
@@ -542,15 +486,13 @@ export default function CalendarioDisponibilidad({
 												onClick={() => handleDayClick(day)}
 												className={`aspect-square rounded-sm border border-transparent p-0.5 transition ${reserved
 														? `${canSelectAsCheckout ? "cursor-pointer" : "cursor-not-allowed"} bg-[#f3ddd3] text-[#a85c43]`
-														: pendingForUser
-															? `${canSelectAsCheckout ? "cursor-pointer" : "cursor-not-allowed"} bg-[#fff1bf] text-[#8a5a00]`
-															: !isSelectableDay(day)
+														: !isSelectableDay(day)
 																? "cursor-not-allowed bg-[#f0efe9] text-[#a6a29a]"
 																: selected
 																	? "bg-[#385347] text-white shadow-sm"
 																	: "bg-[#edf2e8] text-[#385347] hover:bg-[#dce8d8]"
 													}`}
-												aria-label={`${day.getDate()} de ${monthFormatter.format(month)}${canSelectAsCheckout && (reserved || pendingForUser) ? ", disponible como fecha de salida" : reserved ? ", reservado" : pendingForUser ? ", tu reserva está pendiente" : ", disponible"}`}
+												aria-label={`${day.getDate()} de ${monthFormatter.format(month)}${canSelectAsCheckout && reserved ? ", disponible como fecha de salida" : reserved ? ", reservado" : ", disponible"}`}
 											>
 												<span className="flex h-full items-center justify-center text-xs font-semibold">
 													{day.getDate()}
@@ -573,18 +515,12 @@ export default function CalendarioDisponibilidad({
 						</p>
 
 						<div className="mt-4 flex flex-wrap gap-4 border-t border-[#ece7df] pt-3 text-xs text-[#4d5b55]">
-							<span className="inline-flex items-center gap-1.5">
+							{/* <span className="inline-flex items-center gap-1.5">
 								<CircleCheck size={14} className="text-[#6b8b63]" /> Disponible
 							</span>
 							<span className="inline-flex items-center gap-1.5">
 								<CircleX size={14} className="text-[#c7765a]" /> Reservado
-							</span>
-							{userId && (
-								<span className="inline-flex items-center gap-1.5">
-									<span className="h-3.5 w-3.5 rounded-sm bg-[#fff1bf]" />
-									Reservas tuyas sin confirmar
-								</span>
-							)}
+							</span> */}
 							{rangeStart && rangeEnd && (
 								<>
 									<span className="w-full text-[#385347] text-sm my-1">
@@ -599,26 +535,6 @@ export default function CalendarioDisponibilidad({
 							)}
 						</div>
 
-						{isVerifyingUserReservations && (
-							<p className="mt-3 text-sm text-[#68716a]" role="status">
-								Verificando tus reservas pendientes...
-							</p>
-						)}
-						{userReservationsError && (
-							<div
-								className="mt-3 flex items-center justify-between gap-3 text-sm text-[#b74f3d]"
-								role="alert"
-							>
-								<span>No se pudieron verificar tus reservas pendientes.</span>
-								<button
-									type="button"
-									onClick={() => void userReservationsQuery.refetch()}
-									className="font-semibold underline"
-								>
-									Reintentar
-								</button>
-							</div>
-						)}
 						{reservationError && (
 							<p className="mt-3 text-sm text-[#b74f3d]" role="alert">
 								{reservationError}
@@ -630,15 +546,12 @@ export default function CalendarioDisponibilidad({
 								!rangeStart ||
 								!rangeEnd ||
 								isCreatingReservation ||
-								isVerifyingUserReservations ||
-								userReservationsError ||
 								(rangeStart &&
 									rangeEnd &&
 									rangeHasReservation(
 										rangeStart,
 										rangeEnd,
 										reservas,
-										userPendingReservations,
 									))
 							}
 							onClick={confirmDates}

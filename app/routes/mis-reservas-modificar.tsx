@@ -16,6 +16,7 @@ import {
 } from "~/utils/dateOnly";
 import { trackedFetch } from "~/utils/requestProgress";
 import { calculateRangePrice } from "~/utils/price";
+import { statusColors } from "~/types/pills";
 
 const apiBaseUrl = import.meta.env.VITE_API_URL;
 const monthFormatter = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
@@ -220,7 +221,11 @@ export default function MisReservasModificarPage() {
 	};
 
 	const handleDayClick = (day: Date) => {
-		if (!isSelectableDay(day)) return;
+		if (
+			!isSelectableDay(day) ||
+			isLoadingAvailability ||
+			availabilityError
+		) return;
 		setDateSelectionError(null);
 		if (!rangeStart || rangeEnd) {
 			if (isReservedDay(day)) return;
@@ -246,6 +251,12 @@ export default function MisReservasModificarPage() {
 
 	const handleContinueToPayment = () => {
 		if (!rangeStart || !rangeEnd) return;
+		if (isLoadingAvailability || availabilityError) {
+			setDateSelectionError(
+				availabilityError ?? "Esperá a que se verifique la disponibilidad.",
+			);
+			return;
+		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
 			clearDateSelection();
 			setDateSelectionError("El rango seleccionado incluye días que ya están reservados.");
@@ -260,7 +271,9 @@ export default function MisReservasModificarPage() {
 			throw new Error("Faltan datos de la reserva.");
 		}
 		if (isLoadingAvailability || availabilityError) {
-			throw new Error(availabilityError ?? "Esperá a que se verifique la disponibilidad.");
+			throw new Error(
+				availabilityError ?? "Esperá a que se verifique la disponibilidad.",
+			);
 		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
 			const message = "El rango seleccionado incluye días que ya están reservados.";
@@ -334,7 +347,9 @@ export default function MisReservasModificarPage() {
 			return;
 		}
 		if (isLoadingAvailability || availabilityError) {
-			setPaymentError(availabilityError ?? "Esperá a que se verifique la disponibilidad.");
+			setPaymentError(
+				availabilityError ?? "Esperá a que se verifique la disponibilidad.",
+			);
 			return;
 		}
 		if (rangeHasReservedDay(rangeStart, rangeEnd)) {
@@ -474,7 +489,7 @@ export default function MisReservasModificarPage() {
 						</Link>
 						<h1 className="font-serif text-5xl tracking-tighter text-[#385347]">Modificar reserva</h1>
 					</div>
-					<span className="rounded-full border border-[#d7d1c7] bg-[#edf2e8] px-2.5 py-1 text-xs font-semibold text-[#385347]">
+					<span className={statusColors(reservaQuery.data.state) + " rounded-full px-2.5 py-1 text-xs font-semibold"}>
 						{getReservationStateLabel(reservaQuery.data.state)}
 					</span>
 				</div>
@@ -528,11 +543,16 @@ export default function MisReservasModificarPage() {
 										<button
 											key={dateKey(day)}
 											type="button"
-											disabled={(conflict && !canSelectAsCheckout) || !isSelectableDay(day)}
+											disabled={
+												(conflict && !canSelectAsCheckout) ||
+												!isSelectableDay(day) ||
+												isLoadingAvailability ||
+												Boolean(availabilityError)
+											}
 											onClick={() => handleDayClick(day)}
-											className={`aspect-square rounded-sm border border-transparent p-0.5 transition flex h-full items-center justify-center text-xs font-semibold ${conflict && !canSelectAsCheckout
-												? "cursor-not-allowed border-[#e7a4a4] bg-[#fde2e2] text-[#b42318]"
-												: !isSelectableDay(day)
+											className={`aspect-square rounded-sm border border-transparent p-0.5 transition flex h-full items-center justify-center text-xs font-semibold ${conflict
+												? `${canSelectAsCheckout ? "cursor-pointer" : "cursor-not-allowed"} border-[#e7a4a4] bg-[#fde2e2] text-[#b42318]`
+												: !isSelectableDay(day) || isLoadingAvailability || availabilityError
 													? "cursor-not-allowed bg-[#f0efe9] text-[#a6a29a]"
 													: selected
 														? "bg-[#385347] text-white shadow-sm"
@@ -556,8 +576,8 @@ export default function MisReservasModificarPage() {
 						</p>
 
 						<div className="mt-4 flex flex-wrap gap-4 border-t border-[#ece7df] pt-3 text-xs text-[#4d5b55]">
-							<span className="inline-flex items-center gap-1.5"><CircleCheck size={14} className="text-[#6b8b63]" /> Disponible</span>
-							<span className="inline-flex items-center gap-1.5"><CircleX size={14} className="text-[#c7765a]" /> Reservado</span>
+							{/* <span className="inline-flex items-center gap-1.5"><CircleCheck size={14} className="text-[#6b8b63]" /> Disponible</span>
+							<span className="inline-flex items-center gap-1.5"><CircleX size={14} className="text-[#c7765a]" /> Reservado</span> */}
 							{rangeStart && rangeEnd && (
 								<span className="w-full text-[#385347] text-sm">
 									Del <span className="font-medium">{dateKeyReadable(rangeStart)}</span> al {" "}
