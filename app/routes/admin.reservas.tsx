@@ -28,6 +28,8 @@ import {
 import {
 	differenceInCalendarDays,
 	formatDateOnly,
+	isPastDateOnly,
+	isWithin24HoursOfCheckIn,
 	parseDateOnly,
 } from "~/utils/dateOnly";
 import { statusColors } from "~/types/pills";
@@ -71,9 +73,7 @@ function formatPaymentDate(value: string) {
 }
 
 function isReservationStartInFuture(value: string) {
-	const reservationStart = parseDateOnly(value).getTime();
-	const cancellationCutoff = reservationStart - 24 * 60 * 60 * 1000;
-	return cancellationCutoff >= Date.now();
+	return !isWithin24HoursOfCheckIn(value);
 }
 
 function formatCurrency(value: number) {
@@ -834,7 +834,7 @@ export default function AdminReservasPage() {
 														<em className="text-xs text-muted-foreground mt-3 inline-block">El apartamento o el usuario al que pertenecía esta reserva ya no existe. No puede modificarla.</em>
 														:
 														// check if reservation is in the past
-														new Date(reservation.checkOutDate).getTime() < Date.now() ?
+														isPastDateOnly(reservation.checkOutDate) ?
 															<em className="text-xs text-muted-foreground mt-3 inline-block">Esta reserva ya terminó. No puede modificarla.</em>
 															:
 															<>
@@ -878,7 +878,7 @@ export default function AdminReservasPage() {
 																			</button>
 																		:
 																		<em className="text-muted-foreground text-xs">
-																			No se pueden cancelar reservas pasadas o que estan por comenzar. {/* //TODO: right message?  */}
+																			No se pueden cancelar reservas pasadas o que comienzan dentro de 24 horas.
 																		</em>
 																}
 															</>

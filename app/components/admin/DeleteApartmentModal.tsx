@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAdminReservationsByApartment } from "~/utils/api";
 import { ReservationState } from "~/types/Reserva";
+import { argentinaTodayDateOnly } from "~/utils/dateOnly";
 
 const RESERVATION_PAGE_SIZE = 100;
 
@@ -28,12 +29,7 @@ export default function DeleteApartmentModal({
         throw new Error("No se indicó el departamento que se quiere eliminar.");
       }
 
-      const today = new Date();
-      const todayDate = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0"),
-      ].join("-");
+      const todayDate = argentinaTodayDateOnly();
 
       for (let pageNumber = 1; ; pageNumber += 1) {
         const reservationsPage = await getAdminReservationsByApartment(

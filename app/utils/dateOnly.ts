@@ -36,12 +36,34 @@ export function serializeDateOnly(date: Date): string {
 		throw new RangeError("Cannot serialize an invalid calendar date.");
 	}
 
-	return `${formatDateParts(date.getFullYear(), date.getMonth() + 1, date.getDate())}T00:00:00.000Z`;
+	return formatDateParts(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
 export function serializeDateOnlyInput(value: string): string {
 	const { year, month, day } = getDateParts(value);
-	return `${formatDateParts(year, month, day)}T00:00:00.000Z`;
+	return formatDateParts(year, month, day);
+}
+
+export function argentinaTodayDateOnly(): string {
+	const parts = new Intl.DateTimeFormat("en-CA", {
+		timeZone: "America/Argentina/Buenos_Aires",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(new Date());
+	const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+	return `${values.year}-${values.month}-${values.day}`;
+}
+
+export function isPastDateOnly(value: string): boolean {
+	return value.slice(0, 10) < argentinaTodayDateOnly();
+}
+
+export function isWithin24HoursOfCheckIn(value: string): boolean {
+	const { year, month, day } = getDateParts(value);
+	const argentinaCheckIn = new Date(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T15:00:00-03:00`);
+	return !Number.isNaN(argentinaCheckIn.getTime()) &&
+		Date.now() >= argentinaCheckIn.getTime() - 24 * 60 * 60 * 1000;
 }
 
 export function differenceInCalendarDays(start: Date, end: Date): number {

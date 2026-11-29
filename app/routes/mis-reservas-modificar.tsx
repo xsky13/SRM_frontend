@@ -15,6 +15,7 @@ import type { ReservationDetail } from "~/types/ReservationDetail";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
 import {
 	differenceInCalendarDays,
+	isWithin24HoursOfCheckIn,
 	parseDateOnly,
 	serializeDateOnly,
 } from "~/utils/dateOnly";
@@ -88,7 +89,7 @@ export default function MisReservasModificarPage() {
 		// select next month
 		const now = new Date();
 		const currentMonth = now.getMonth() + 1;
-		const reservationDate = new Date(reservaQuery.data.checkInDate);
+		const reservationDate = parseDateOnly(reservaQuery.data.checkInDate);
 		const reservationMonth = reservationDate.getMonth() + 1;
 
 		if (reservationMonth > currentMonth) selectNextMonth();
@@ -385,14 +386,7 @@ export default function MisReservasModificarPage() {
 			No puede modificar una reserva cancelada.
 		</main>;
 
-	function addHours(date: Date, hours: number): number {
-		const newDate = new Date(date.getTime());
-		newDate.setTime(newDate.getTime() + hours * 60 * 60 * 1000); // or hours * 3_600_000
-		return newDate.getUTCDate();
-	}
-
-	const allowedTime = new Date(reservaQuery.data.checkInDate).getTime() - 60 * 60 * 1000;
-	if (Date.now() > allowedTime)
+	if (isWithin24HoursOfCheckIn(reservaQuery.data.checkInDate))
 		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">
 			<Link
 				to={`/reservas/${reservaQuery.data.reservationId}`}

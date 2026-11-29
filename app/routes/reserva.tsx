@@ -15,6 +15,8 @@ import {
 	addDaysToDateOnly,
 	differenceInCalendarDays,
 	formatDateOnly,
+	isPastDateOnly,
+	isWithin24HoursOfCheckIn,
 	parseDateOnly,
 	serializeDateOnly,
 } from "~/utils/dateOnly";
@@ -432,11 +434,11 @@ export default function ReservaPage() {
 	}
 
 	// to check if user can edit reservation 
-	const allowedEditTime = new Date(reservation.checkInDate).getTime() - 24 * 60 * 60 * 1000; // ! added -24
-
-	const isInPast = new Date(reservation.checkOutDate).getTime() < Date.now(); // ! el usuario puede pagar hasta 24 horas despues 
-
-	const nights = differenceInCalendarDays(new Date(reservation.checkInDate), new Date(reservation.checkOutDate))
+	const isInPast = isPastDateOnly(reservation.checkOutDate);
+	const nights = differenceInCalendarDays(
+		parseDateOnly(reservation.checkInDate),
+		parseDateOnly(reservation.checkOutDate),
+	);
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
@@ -552,7 +554,8 @@ export default function ReservaPage() {
 				)}
 				<div className="mt-6 flex justify-end gap-3">
 					{
-						reservation.state != ReservationState.Cancelled && Date.now() < allowedEditTime &&
+						reservation.state != ReservationState.Cancelled &&
+						!isWithin24HoursOfCheckIn(reservation.checkInDate) &&
 						<button
 							type="button"
 							onClick={() => navigate(`/reservas/${id}/modificar`)}
@@ -561,7 +564,7 @@ export default function ReservaPage() {
 							Modificar reserva
 						</button>
 					}
-					{(canPayDeposit || canPayFull) && Date.now() < allowedEditTime ? (
+					{(canPayDeposit || canPayFull) && !isWithin24HoursOfCheckIn(reservation.checkInDate) ? (
 						<button
 							type="button"
 							onClick={() => setIsCancelDialogOpen(true)}
