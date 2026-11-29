@@ -368,7 +368,7 @@ export default function ReservaPage() {
 		amount: number;
 	}) {
 		return (
-			<article className="flex flex-col rounded-sm border border-[#e0ded5] bg-[#fffdf9] p-5">
+			<article className="flex flex-col rounded-sm border border-[#d7d1c7] shadow-sm bg-[#fffdf9] p-5">
 				<div className="flex items-start justify-between gap-4">
 					<div>
 						<h3 className="font-serif text-2xl font-normal text-[#385347]">{title}</h3>
@@ -468,7 +468,7 @@ export default function ReservaPage() {
 					</span>
 				</div>
 
-				<div className="overflow-hidden rounded-sm border border-[#e0ded5] bg-[#fffdf9]">
+				<div className="overflow-hidden rounded-sm border border-[#d7d1c7] shadow-sm bg-[#fffdf9]">
 					<div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e8e4da] px-5 py-5 md:px-7">
 						<div>
 							<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#68716a]">Alojamiento</p>
