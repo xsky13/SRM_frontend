@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleCheck, CircleX, CreditCard, X } from "lucide-react";
 import api from "~/utils/api";
@@ -98,6 +98,14 @@ export default function MisReservasModificarPage() {
 		const res = reservaQuery.data;
 		setRangeStart(parseDateOnly(res.checkInDate));
 		setRangeEnd(parseDateOnly(res.checkOutDate));
+
+		// select next month
+		const now = new Date();
+		const currentMonth = now.getMonth() + 1;
+		const reservationDate = new Date(reservaQuery.data.checkInDate);
+		const reservationMonth = reservationDate.getMonth() + 1;
+
+		if (reservationMonth > currentMonth) selectNextMonth();
 	}, [reservaQuery.data]);
 
 	useEffect(() => {
@@ -448,6 +456,8 @@ export default function MisReservasModificarPage() {
 
 	const payed = reservaQuery.data.payments.reduce((acc, r) => acc + r.amount, 0);
 
+	const selectNextMonth = () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
+
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
 			<section className="mx-auto max-w-6xl px-5 py-8 md:px-8">
@@ -492,7 +502,7 @@ export default function MisReservasModificarPage() {
 								<button
 									type="button"
 									disabled={month.getTime() >= lastAllowedMonth.getTime()}
-									onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+									onClick={selectNextMonth}
 									className="ui-icon-button p-1.5 disabled:cursor-not-allowed disabled:opacity-40"
 									aria-label="Mes siguiente"
 								>

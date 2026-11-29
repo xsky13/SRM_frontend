@@ -582,7 +582,7 @@ export default function CalendarioDisponibilidad({
 							{userId && (
 								<span className="inline-flex items-center gap-1.5">
 									<span className="h-3.5 w-3.5 rounded-sm bg-[#fff1bf]" />
-									Tu reserva pendiente
+									Reservas tuyas sin confirmar
 								</span>
 							)}
 							{rangeStart && rangeEnd && (
