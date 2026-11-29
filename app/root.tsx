@@ -99,7 +99,7 @@ export default function App() {
 	return (
 		<>
 			<AppLoadingIndicator />
-			<div className="sticky w-full z-1500">
+			<div className="sticky top-0 w-full z-1500">
 				<NavegacionUsuario />
 			</div>
 			<Outlet />
