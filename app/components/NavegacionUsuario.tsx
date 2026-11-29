@@ -44,7 +44,7 @@ export default function NavegacionUsuario() {
         </Link>
         <nav
           aria-label="Navegación principal"
-          className="flex flex-wrap items-center justify-end gap-3 text-sm"
+          className="flex flex-wrap items-center justify-end gap-6 text-sm"
         >
           {authQuery.isPending ? (
             <LoadingState variant="inline" label="Verificando sesión..." />
