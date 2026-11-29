@@ -3,9 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import LoadingState from "~/components/LoadingState";
+import PasswordRequirements from "~/components/PasswordRequirements";
 import { useAuthentication } from "~/components/NavegacionUsuario";
-import { deleteUser, updateUser } from "~/utils/api";
+import { deleteUser, updateUser, updateUserPassword } from "~/utils/api";
 import { UserType } from "~/types/User";
+import { validatePassword } from "~/utils/passwordValidation";
 
 type AccountForm = {
 	firstName: string;
@@ -21,6 +23,18 @@ const emptyForm: AccountForm = {
 	email: "",
 };
 
+type PasswordForm = {
+	oldPwd: string;
+	newPwd: string;
+	confirmPwd: string;
+};
+
+const emptyPasswordForm: PasswordForm = {
+	oldPwd: "",
+	newPwd: "",
+	confirmPwd: "",
+};
+
 
 export function meta() {
 	return [{ title: "Editar cuenta | Reservas Moreno" }];
@@ -31,7 +45,12 @@ export default function EditAccountRoute() {
 	const navigate = useNavigate();
 	const authQuery = useAuthentication();
 	const [form, setForm] = useState<AccountForm>(emptyForm);
+	const [passwordForm, setPasswordForm] = useState<PasswordForm>(emptyPasswordForm);
+	const [passwordTouched, setPasswordTouched] = useState<
+		Partial<Record<keyof PasswordForm, boolean>>
+	>({});
 	const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+	const passwordValidation = validatePassword(passwordForm.newPwd);
 
 	useEffect(() => {
 		if (!authQuery.data) return;
@@ -60,9 +79,47 @@ export default function EditAccountRoute() {
 		},
 	});
 
+	const passwordMutation = useMutation({
+		mutationFn: updateUserPassword,
+		meta: { silent: true },
+		onSuccess: () => {
+			setPasswordForm(emptyPasswordForm);
+			setPasswordTouched({});
+			toast.success("Tu contraseña se actualizó correctamente");
+		},
+		onError: (error) => {
+			toast.error(
+				error instanceof Error
+					? error.message
+					: "No se pudo actualizar la contraseña.",
+			);
+		},
+	});
+
 	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		mutation.mutate(form);
+	}
+
+	function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setPasswordTouched({ oldPwd: true, newPwd: true, confirmPwd: true });
+		if (
+			!passwordForm.oldPwd ||
+			!passwordValidation.isValid ||
+			passwordForm.newPwd !== passwordForm.confirmPwd
+		) {
+			return;
+		}
+		passwordMutation.mutate({
+			oldPwd: passwordForm.oldPwd,
+			newPwd: passwordForm.newPwd,
+		});
+	}
+
+	function updatePasswordField(field: keyof PasswordForm, value: string) {
+		setPasswordForm((current) => ({ ...current, [field]: value }));
+		setPasswordTouched((current) => ({ ...current, [field]: true }));
 	}
 
 	return (
@@ -199,6 +256,101 @@ export default function EditAccountRoute() {
 									</button>
 								</div>
 							</form>
+
+							<section className="mt-10 border-t border-[#e0ded5] pt-6">
+								<h3 className="font-serif text-2xl font-normal text-[#385347]">
+									Cambiar contraseña
+								</h3>
+								<p className="mt-2 text-sm leading-6 text-[#68716a]">
+									Ingresá tu contraseña actual y elegí una nueva.
+								</p>
+								<form
+									onSubmit={handlePasswordSubmit}
+									noValidate
+									className="mt-5 space-y-4"
+								>
+									<label className="block text-sm text-[#385347]" htmlFor="account-old-password">
+										<span className="mb-1.5 block font-semibold">Contraseña actual</span>
+										<input
+											id="account-old-password"
+											className="text-field"
+											type="password"
+											autoComplete="current-password"
+											required
+											value={passwordForm.oldPwd}
+											aria-invalid={Boolean(passwordTouched.oldPwd && !passwordForm.oldPwd)}
+											onChange={(event) => updatePasswordField("oldPwd", event.target.value)}
+											disabled={passwordMutation.isPending}
+										/>
+										{passwordTouched.oldPwd && !passwordForm.oldPwd && (
+											<span className="mt-1 block text-sm text-[#b74f3d]">
+												Ingresá tu contraseña actual.
+											</span>
+										)}
+									</label>
+
+									<div className="block text-sm text-[#385347]">
+										<label className="mb-1.5 block font-semibold" htmlFor="account-new-password">
+											Nueva contraseña
+										</label>
+										<input
+											id="account-new-password"
+											className="text-field"
+											type="password"
+											autoComplete="new-password"
+											required
+											value={passwordForm.newPwd}
+											aria-invalid={Boolean(passwordTouched.newPwd && !passwordValidation.isValid)}
+											aria-describedby={passwordForm.newPwd ? "account-password-requirements" : undefined}
+											onChange={(event) => updatePasswordField("newPwd", event.target.value)}
+											disabled={passwordMutation.isPending}
+										/>
+										{passwordTouched.newPwd && !passwordValidation.isValid && (
+											<span className="mt-1 block text-sm text-[#b74f3d]">
+												La contraseña todavía no cumple todos los requisitos.
+											</span>
+										)}
+										<PasswordRequirements
+											id="account-password-requirements"
+											password={passwordForm.newPwd}
+										/>
+									</div>
+
+									<label className="block text-sm text-[#385347]" htmlFor="account-confirm-password">
+										<span className="mb-1.5 block font-semibold">Confirmar nueva contraseña</span>
+										<input
+											id="account-confirm-password"
+											className="text-field"
+											type="password"
+											autoComplete="new-password"
+											required
+											value={passwordForm.confirmPwd}
+											aria-invalid={Boolean(
+												passwordTouched.confirmPwd &&
+													passwordForm.newPwd !== passwordForm.confirmPwd,
+											)}
+											onChange={(event) => updatePasswordField("confirmPwd", event.target.value)}
+											disabled={passwordMutation.isPending}
+										/>
+										{passwordTouched.confirmPwd &&
+											passwordForm.newPwd !== passwordForm.confirmPwd && (
+												<span className="mt-1 block text-sm text-[#b74f3d]">
+													Las contraseñas no coinciden.
+												</span>
+											)}
+									</label>
+
+									<div className="flex justify-end pt-1">
+										<button
+											type="submit"
+											disabled={passwordMutation.isPending}
+											className="ui-button ui-button-md border-[#385347] bg-[#385347] text-white hover:border-[#2c4238] hover:bg-[#2c4238] hover:text-white"
+										>
+											{passwordMutation.isPending ? "Actualizando..." : "Actualizar contraseña"}
+										</button>
+									</div>
+								</form>
+							</section>
 
 							{
 								authQuery.data.usertype != UserType.Admin &&

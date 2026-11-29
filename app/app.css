@@ -140,6 +140,7 @@ h4 {
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-bcolor: var(--bcolor);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -153,6 +154,7 @@ h4 {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --border-color: #d7d1c7;
 }
 
 
@@ -195,6 +197,7 @@ h4 {
   --border-soft: #d6d3cc;
   --border-subtle: #e0ded5;
   --border-divider: #e6e3db;
+  --bcolor: #d7d1c7;
 }
 
 .dark {
@@ -229,6 +232,7 @@ h4 {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --bcolor: #d7d1c7;
 }
 
 /* ------------TAILWIND ADDED CLASSES------------ */

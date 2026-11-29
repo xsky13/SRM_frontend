@@ -28,6 +28,11 @@ export interface UpdateUserInput {
     email: string;
 }
 
+export interface UpdateUserPasswordInput {
+    oldPwd: string;
+    newPwd: string;
+}
+
 export enum AdminReservationDateFilter {
     None = 1,
     Past = 2,
@@ -104,6 +109,16 @@ export async function getApartments(): Promise<DepartamentoData[]> {
 
 export async function updateUser(user: UpdateUserInput): Promise<void> {
     await api.put('/api/user', user);
+}
+
+export async function updateUserPassword(input: UpdateUserPasswordInput): Promise<void> {
+    const { data } = await api.put<boolean>('/api/user/password', {
+        NewPwd: input.newPwd,
+        OldPwd: input.oldPwd,
+    });
+    if (!data) {
+        throw new Error('No se pudo actualizar la contraseña. Revisá tu contraseña actual e intentá nuevamente.');
+    }
 }
 
 export async function deleteUser(): Promise<void> {

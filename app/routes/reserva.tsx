@@ -444,7 +444,7 @@ export default function ReservaPage() {
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
-			<section className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-12">
+			<section className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-12">
 				<Link
 					to="/reservas"
 					className="mb-7 pb-4 flex gap-1 items-center text-primary font-medium"

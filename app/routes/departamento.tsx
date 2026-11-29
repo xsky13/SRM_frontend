@@ -119,7 +119,7 @@ export default function DepartamentoDetallePage() {
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
-			<section className="mx-auto max-w-360 px-5 pb-8 md:px-8 mt-14">
+			<section className="mx-auto max-w-7xl px-5 pb-8 md:px-8 mt-14">
 				<div className="pb-4">
 					<Link
 						className="ui-button px-3 py-1.5 text-xs uppercase tracking-[0.12em]"
@@ -177,7 +177,7 @@ export default function DepartamentoDetallePage() {
 					</div>
 
 					<div className="min-w-0 space-y-3">
-						<div className="relative overflow-hidden rounded-sm border border-[#e0ded5] bg-[#fffdf9] p-2">
+						<div className="relative overflow-hidden rounded-sm border border-bcolor shadow-sm bg-[#fffdf9]">
 							<div className="relative aspect-[4/3] max-h-[65vh] w-full overflow-hidden">
 								<img
 									className="block h-full w-full object-cover"
@@ -210,7 +210,7 @@ export default function DepartamentoDetallePage() {
 									<button
 										type="button"
 										onClick={() => setSelectedImageId(image.id)}
-										className={`block aspect-[4/3] w-full overflow-hidden rounded-sm border-2 bg-[#ede9dc] transition ${
+										className={`block aspect-[4/3] w-full max-w-50 overflow-hidden rounded-sm border-2 bg-[#ede9dc] transition ${
 											selectedImageIndex === index
 												? "border-[#e28b68]"
 												: "border-transparent opacity-75 hover:opacity-100"
@@ -231,8 +231,8 @@ export default function DepartamentoDetallePage() {
 				</div>
 			</section>
 
-			<section className="mx-auto max-w-360 px-5 pb-10 md:px-8">
-				<div className="rounded-md border border-[#e5e7eb] bg-[#fffdf9] p-5 md:p-6">
+			<section className="mx-auto max-w-7xl px-5 pb-10 md:px-8">
+				<div className="rounded-sm border border-[#d7d1c7] shadow-sm bg-[#fffdf9] p-5 md:p-6">
 					<h2 className="mb-4 font-serif text-3xl tracking-[-0.04em] text-[#385347]">Ubicación</h2>
 
 					{!hasValidCoordinates ? (

@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import api from "~/utils/api";
 import { ApiError } from "~/types/ApiError";
+import PasswordRequirements from "~/components/PasswordRequirements";
+import { validatePassword } from "~/utils/passwordValidation";
 
 type AuthMode = "login" | "register";
 
@@ -28,7 +30,11 @@ const initialValues: FormValues = {
 	confirmPwd: "",
 };
 
-function validate(values: FormValues, mode: AuthMode) {
+function validate(
+	values: FormValues,
+	mode: AuthMode,
+	passwordValidation: ReturnType<typeof validatePassword>,
+) {
 	const errors: Partial<Record<keyof FormValues, string>> = {};
 	if (mode === "register") {
 		if (!values.firstName.trim() || values.firstName.trim().length < 2) errors.firstName = "Ingresá un nombre válido.";
@@ -36,7 +42,11 @@ function validate(values: FormValues, mode: AuthMode) {
 		if (!phonePattern.test(values.telefono.trim())) errors.telefono = "Ingresá un teléfono válido.";
 	}
 	if (!emailPattern.test(values.email.trim())) errors.email = "Ingresá un email válido.";
-	if (values.pwd.length < 8) errors.pwd = "La contraseña debe tener al menos 8 caracteres.";
+	if (mode === "register" && !passwordValidation.isValid) {
+		errors.pwd = "La contraseña todavía no cumple todos los requisitos.";
+	} else if (mode === "login" && values.pwd.length < 8) {
+		errors.pwd = "La contraseña debe tener al menos 8 caracteres.";
+	}
 	if (mode === "register" && values.pwd !== values.confirmPwd) errors.confirmPwd = "Las contraseñas no coinciden.";
 	return errors;
 }
@@ -51,7 +61,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 	const queryClient = useQueryClient();
 	const [values, setValues] = useState(initialValues);
 	const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
-	const errors = validate(values, mode);
+	const passwordValidation = validatePassword(values.pwd);
+	const errors = validate(values, mode, passwordValidation);
 	const navigationState = location.state as {
 		returnTo?: unknown;
 		reservation?: unknown;
@@ -71,8 +82,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 		},
 		meta: { silent: true },
 		onSuccess: async (response) => {
-			// NUEVO: Espera a que la query de autenticación vuelva a cargar el objeto User.
-			await queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+			await queryClient.resetQueries({ queryKey: ["auth-user"] });
 			toast.success(mode === "register" ? "Cuenta creada correctamente" : "Sesión iniciada");
 			navigate(destination, {
 				state: navigationState?.reservation
@@ -97,23 +107,48 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 		mutation.mutate();
 	}
 
-	const field = (name: keyof FormValues, label: string, type = "text", required = true) => (
-		<label className="block text-sm text-[#385347]">
-			<span className="mb-1.5 block font-semibold">{label}</span>
-			<input
-				className="w-full rounded-md border border-[#d3d0c6] bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68]"
-				type={type} name={name} value={values[name]} required={required}
-				autoComplete={name === "pwd" ? "new-password" : name}
-				onChange={(event) => updateField(name, event.target.value)}
-			/>
-			{touched[name] && errors[name] && <span className="mt-1 block text-xs text-[#b74f3d]">{errors[name]}</span>}
-		</label>
-	);
+	const field = (name: keyof FormValues, label: string, type = "text", required = true) => {
+		const error = touched[name] ? errors[name] : undefined;
+		const showPasswordRequirements =
+			name === "pwd" && mode === "register" && values.pwd.length > 0;
+		const describedBy = [
+			error ? `${name}-error` : null,
+			showPasswordRequirements ? "password-requirements" : null,
+		]
+			.filter(Boolean)
+			.join(" ") || undefined;
+
+		return (
+			<div className="block text-sm text-[#385347]">
+				<label htmlFor={name} className="mb-1.5 block font-semibold">{label}</label>
+				<input
+					id={name}
+					className="w-full rounded-md border border-[#d3d0c6] bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68]"
+					type={type}
+					name={name}
+					value={values[name]}
+					required={required}
+					aria-invalid={Boolean(error)}
+					aria-describedby={describedBy}
+					autoComplete={name === "pwd" ? "new-password" : name}
+					onChange={(event) => updateField(name, event.target.value)}
+				/>
+				{error && (
+					<p id={`${name}-error`} className="mt-1 text-sm text-[#b74f3d]">
+						{error}
+					</p>
+				)}
+				{showPasswordRequirements && (
+					<PasswordRequirements password={values.pwd} />
+				)}
+			</div>
+		);
+	};
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
 			<section className="mx-auto grid max-w-6xl gap-12 px-5 py-10 md:grid-cols-[.8fr_1fr] md:px-8 md:py-20">
-				<div className="pt-4"><p className="mb-4 text-[11px] font-bold uppercase tracking-[.13em] text-[#e28b68]">Reservas Moreno</p><h1 className="font-serif text-5xl font-normal leading-none tracking-[-.05em] text-[#385347]">{mode === "register" ? <>Tu próxima estadía<br /><em className="text-[#e28b68]">empieza acá.</em></> : <>Qué bueno<br /><em className="text-[#e28b68]">verte de nuevo.</em></>}</h1><p className="mt-6 max-w-sm leading-7 text-[#68716a]">{mode === "register" ? "Creá tu cuenta para reservar departamentos cómodos en Libertador San Martín." : "Ingresá para continuar con tus reservas."}</p></div>
+				<div className="pt-4"><p className="mb-4 text-[11px] font-bold uppercase tracking-[.13em] text-[#e28b68]">Reservas Moreno</p><h1 className="font-serif text-5xl font-normal leading-none tracking-[-.05em] text-[#385347]">{mode === "register" ? <>Tu próxima estadía<br />empieza acá.</> : <>Qué bueno<br />verte de nuevo.</>}</h1><p className="mt-6 max-w-sm leading-7 text-[#68716a]">{mode === "register" ? "Creá tu cuenta para reservar departamentos cómodos en Libertador San Martín." : "Ingresá para continuar con tus reservas."}</p></div>
 				<form onSubmit={submit} noValidate className="rounded-md border border-[#e0ded5] bg-[#fffdf9] p-6 shadow-[0_18px_45px_rgba(56,83,71,.07)] md:p-8">
 					<h2 className="font-serif text-3xl font-normal text-[#385347]">{mode === "register" ? "Crear cuenta" : "Iniciar sesión"}</h2>
 					<div className="mt-6 space-y-4">
