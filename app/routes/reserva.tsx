@@ -448,7 +448,7 @@ export default function ReservaPage() {
 				<Link
 					to="/reservas"
 					className="mb-7 pb-4 flex gap-1 items-center text-primary font-medium"
-					// className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-[#385347]"
+				// className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-[#385347]"
 				>
 					<ChevronLeft />
 					Mis reservas
@@ -627,11 +627,19 @@ export default function ReservaPage() {
 										<p className="mt-1 text-sm text-[#68716a]">
 											{formatPaymentDate(payment.paymentDate)}
 										</p>
-										<p className="mt-1 text-sm text-[#68716a] font-medium">
-											{payment.isManual ? "Pago manual" : "Pago en línea"}
-											{payment.isSign ? " · Seña" : ""}
-											{/* {payment.isRefund ? " · Reembolso" : ""} */}
-										</p>
+										{
+											payment.isRefund &&
+											<p className="mt-1 text-sm text-[#68716a] font-medium">
+												El reembolo de este monto puede no reflejarse de manera inmediata. Ante cualquier consulta o inconveniente, comuníquese con el administrador.											
+											</p>
+										}
+										{
+											!payment.isRefund &&
+											<p className="mt-1 text-sm text-[#68716a] font-medium">
+												{payment.isManual ? "Pago manual" : "Pago en línea"}
+												{payment.isSign ? " · Seña" : ""}
+											</p>
+										}
 									</div>
 									<span className="rounded-full bg-[#edf2e8] px-3 py-1 text-xs font-semibold text-[#385347]">
 										{getPaymentStatusLabel(payment.paymentStatus)}

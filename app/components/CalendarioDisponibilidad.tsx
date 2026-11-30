@@ -475,33 +475,30 @@ export default function CalendarioDisponibilidad({
 							</button>
 						) : (
 							<div className="mt-4 max-h-[55vh] overflow-y-auto rounded-md border border-[#e0ded5] bg-[#f8f4ef] p-3">
-								<CardPayment
-									initialization={{
-										amount: paymentAmount,
-									}}
-									onReady={() => undefined}
-									onSubmit={(formData: any) => handlePaymentSubmit(formData)}
-									onError={(error: any) => {
-										setPaymentError(
-											error?.message ?? "No se pudo inicializar el pago.",
-										);
-									}}
-								/>
-								{isProcessingPayment && (
-									<div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#f8f4ef]/95">
-										<div className="h-6 w-6 animate-spin rounded-full border-2 border-[#385347] border-t-transparent" />
-										<p className="text-sm font-medium text-[#385347]">
-											Procesando pago...
-										</p>
+								{isProcessingPayment ? (
+									<div
+										className="flex min-h-48 flex-col items-center justify-center gap-3 text-[#385347]"
+										role="status"
+										aria-live="polite"
+									>
+										<div className="h-8 w-8 animate-spin rounded-full border-2 border-[#385347] border-t-transparent" />
+										<p className="text-sm font-medium">Procesando pago...</p>
 									</div>
+								) : (
+									<CardPayment
+										initialization={{
+											amount: paymentAmount,
+										}}
+										onReady={() => undefined}
+										onSubmit={(formData: any) => handlePaymentSubmit(formData)}
+										onError={(error: any) => {
+											setPaymentError(
+												error?.message ?? "No se pudo inicializar el pago.",
+											);
+										}}
+									/>
 								)}
 							</div>
-						)}
-
-						{isProcessingPayment && (
-							<p className="mt-3 text-center text-sm font-medium text-[#385347]">
-								Procesando pago...
-							</p>
 						)}
 
 						{paymentStatus !== null && paymentStatus === 2 && (

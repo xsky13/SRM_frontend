@@ -86,13 +86,18 @@ export default function MisReservasModificarPage() {
 		setRangeStart(parseDateOnly(res.checkInDate));
 		setRangeEnd(parseDateOnly(res.checkOutDate));
 
-		// select next month
 		const now = new Date();
-		const currentMonth = now.getMonth() + 1;
-		const reservationDate = parseDateOnly(reservaQuery.data.checkInDate);
-		const reservationMonth = reservationDate.getMonth() + 1;
+		const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+		const reservationDate = parseDateOnly(res.checkInDate);
+		const reservationMonth = new Date(
+			reservationDate.getFullYear(),
+			reservationDate.getMonth(),
+			1,
+		);
 
-		if (reservationMonth > currentMonth) selectNextMonth();
+		if (reservationMonth.getTime() === nextMonth.getTime()) {
+			setMonth(nextMonth);
+		}
 	}, [reservaQuery.data]);
 
 	useEffect(() => {
@@ -400,8 +405,6 @@ export default function MisReservasModificarPage() {
 
 	const payed = reservaQuery.data.payments.reduce((acc, r) => acc + r.amount, 0);
 
-	const selectNextMonth = () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
-
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
 			<section className="mx-auto max-w-6xl px-5 py-8 md:px-8">
@@ -528,19 +531,24 @@ export default function MisReservasModificarPage() {
 							</button>
 						) : (
 							<div className="mt-4 max-h-[55vh] overflow-y-auto rounded-md border border-[#e0ded5] bg-[#f8f4ef] p-3">
-								<CardPayment
-									initialization={{ amount: paymentAmount || Math.max(0, newTotal) }}
-									onReady={() => undefined}
-									onSubmit={(formData: any) => handlePaymentSubmit(formData)}
-									onError={(error: any) => {
-										setPaymentError(error?.message ?? "No se pudo inicializar el pago.");
-									}}
-								/>
-								{isProcessingPayment && (
-									<div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#f8f4ef]/95">
-										<div className="h-6 w-6 animate-spin rounded-full border-2 border-[#385347] border-t-transparent" />
-										<p className="text-sm font-medium text-[#385347]">Procesando pago...</p>
+								{isProcessingPayment ? (
+									<div
+										className="flex min-h-48 flex-col items-center justify-center gap-3 text-[#385347]"
+										role="status"
+										aria-live="polite"
+									>
+										<div className="h-8 w-8 animate-spin rounded-full border-2 border-[#385347] border-t-transparent" />
+										<p className="text-sm font-medium">Procesando pago...</p>
 									</div>
+								) : (
+									<CardPayment
+										initialization={{ amount: paymentAmount || Math.max(0, newTotal) }}
+										onReady={() => undefined}
+										onSubmit={(formData: any) => handlePaymentSubmit(formData)}
+										onError={(error: any) => {
+											setPaymentError(error?.message ?? "No se pudo inicializar el pago.");
+										}}
+									/>
 								)}
 							</div>
 						)}
