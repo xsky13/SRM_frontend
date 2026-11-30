@@ -7,8 +7,10 @@ export type Coordinates = {
     longitude: number;
 };
 
-type LocationPickerProps = {
+export type LocationPickerProps = {
+    location: string;
     onChange: (coordinates: Coordinates) => void;
+    onAddressChange: (address: string) => void;
     initialPosition?: Coordinates;
 };
 

@@ -75,23 +75,31 @@ export default function ApartmentFormLayout({
 			setInitialPosition(location);
 		}
 	}, [location, requestCurrentLocation]);
+	const descriptionHasError = submitted && Boolean(errors.description);
 
 	function field(name: ApartmentFormField, label: string, type = "text") {
+		const hasError = submitted && Boolean(errors[name]);
+
 		return (
 			<label className="block text-sm text-[#385347]">
 				<span className="mb-1.5 block font-semibold">{label}</span>
 				<input
-					className="w-full rounded-md border border-[#e5e7eb] bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68]"
+					id={name}
+					className={`w-full rounded-md border bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition ${
+						hasError
+							? "border-[#b74f3d] focus:border-[#b74f3d]"
+							: "border-[#e5e7eb] focus:border-[#e28b68]"
+					}`}
 					type={type}
 					name={name}
 					value={values[name]}
 					required
 					step={type === "number" ? "any" : undefined}
 					onChange={(event) => onFieldChange(name, event.target.value)}
-					aria-invalid={submitted && Boolean(errors[name])}
-					aria-describedby={submitted && errors[name] ? `${name}-error` : undefined}
+					aria-invalid={hasError}
+					aria-describedby={hasError ? `${name}-error` : undefined}
 				/>
-				{submitted && errors[name] && (
+				{hasError && (
 					<span id={`${name}-error`} className="mt-1 block text-xs text-[#b74f3d]">
 						{errors[name]}
 					</span>
@@ -113,15 +121,20 @@ export default function ApartmentFormLayout({
 			<label className="block text-sm text-[#385347]">
 				<span className="mb-1.5 block font-semibold">Descripción</span>
 				<textarea
-					className="min-h-28 w-full rounded-md border border-[#e5e7eb] bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68]"
+					id="description"
+					className={`min-h-28 w-full rounded-md border bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition ${
+						descriptionHasError
+							? "border-[#b74f3d] focus:border-[#b74f3d]"
+							: "border-[#e5e7eb] focus:border-[#e28b68]"
+					}`}
 					name="description"
 					value={values.description}
 					required
 					onChange={(event) => onFieldChange("description", event.target.value)}
-					aria-invalid={submitted && Boolean(errors.description)}
-					aria-describedby={submitted && errors.description ? "description-error" : undefined}
+					aria-invalid={descriptionHasError}
+					aria-describedby={descriptionHasError ? "description-error" : undefined}
 				/>
-				{submitted && errors.description && (
+				{descriptionHasError && (
 					<span id="description-error" className="mt-1 block text-xs text-[#b74f3d]">
 						{errors.description}
 					</span>
@@ -134,10 +147,28 @@ export default function ApartmentFormLayout({
 				<p className="text-xs text-[#68716a]">
 					Hacé clic en el mapa para fijar el punto exacto.
 				</p>
-				<LocationPicker
-					initialPosition={initialPosition}
-					onChange={onLocationChange}
-				/>
+				<div
+					id="location-map"
+					tabIndex={-1}
+					aria-label="Selector de ubicación en el mapa"
+					aria-invalid={submitted && Boolean(errors.latitude || errors.longitude)}
+					aria-describedby={[
+						submitted && errors.latitude ? "latitude-error" : null,
+						submitted && errors.longitude ? "longitude-error" : null,
+					].filter(Boolean).join(" ") || undefined}
+					className={`rounded-md ${
+						submitted && (errors.latitude || errors.longitude)
+							? "ring-2 ring-[#b74f3d]"
+							: ""
+					}`}
+				>
+					<LocationPicker
+						location={values.location}
+						initialPosition={initialPosition}
+						onChange={onLocationChange}
+						onAddressChange={(address) => onFieldChange("location", address)}
+					/>
+				</div>
 				{requestCurrentLocation && loading && (
 					<p className="text-sm text-[#68716a]" role="status">
 						Obteniendo tu ubicación para centrar el mapa...
@@ -157,13 +188,13 @@ export default function ApartmentFormLayout({
 					</div>
 				)}
 				{submitted && errors.location && (
-					<span className="block text-xs text-[#b74f3d]">{errors.location}</span>
+					<span id="location-error" className="block text-xs text-[#b74f3d]">{errors.location}</span>
 				)}
 				{submitted && errors.latitude && (
-					<span className="block text-xs text-[#b74f3d]">{errors.latitude}</span>
+					<span id="latitude-error" className="block text-xs text-[#b74f3d]">{errors.latitude}</span>
 				)}
 				{submitted && errors.longitude && (
-					<span className="block text-xs text-[#b74f3d]">{errors.longitude}</span>
+					<span id="longitude-error" className="block text-xs text-[#b74f3d]">{errors.longitude}</span>
 				)}
 			</div>
 			<section className="space-y-4">
@@ -178,7 +209,7 @@ export default function ApartmentFormLayout({
 					/>
 				)}
 				{submitted && errors.images && (
-					<span className="block text-xs text-[#b74f3d]">{errors.images}</span>
+					<span id="images-error" className="block text-xs text-[#b74f3d]">{errors.images}</span>
 				)}
 				{submitted && errors.coverImgUrl && (
 					<span className="block text-xs text-[#b74f3d]">{errors.coverImgUrl}</span>

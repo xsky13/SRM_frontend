@@ -16,6 +16,7 @@ import ReservationCalendar, {
 } from "~/components/ReservationCalendar";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
+import { useFocusError } from "~/hooks/useFocusError";
 import { ReservationState, type Reserva } from "~/types/Reserva";
 import type { UserSearchDto } from "~/types/User";
 import {
@@ -26,6 +27,8 @@ import {
 
 const RESERVATIONS_PAGE_SIZE = 100;
 const USER_PAGE_SIZE_OPTIONS = [5, 10, 15];
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phonePattern = /^[+]?[0-9\s-]{7,20}$/;
 
 type ReservationFormValues = {
 	apartmentId: string;
@@ -74,6 +77,8 @@ export default function AdminCrearReservaPage() {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [values, setValues] = useState(initialValues);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [submitAttempt, setSubmitAttempt] = useState(0);
 	const [isRegisteredUser, setIsRegisteredUser] = useState(true);
 	const [selectedUser, setSelectedUser] = useState<UserSearchDto | null>(null);
 	const [userSearchInput, setUserSearchInput] = useState("");
@@ -83,6 +88,9 @@ export default function AdminCrearReservaPage() {
 	const [month, setMonth] = useState(
 		() => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
 	);
+	useFocusError(errors, submitAttempt > 0, submitAttempt, {
+		userId: "userSearch",
+	});
 	const apartmentsQuery = useQuery<DepartamentoData[]>({
 		queryKey: ["apartments"],
 		queryFn: getApartments,
@@ -157,6 +165,17 @@ export default function AdminCrearReservaPage() {
 
 	function updateField(field: keyof ReservationFormValues, value: string) {
 		setValues((current) => ({ ...current, [field]: value }));
+		setErrors((current) => {
+			if (!current[field]) return current;
+			const next = { ...current };
+			delete next[field];
+			return next;
+		});
+	}
+
+	function selectUserType(isRegistered: boolean) {
+		setIsRegisteredUser(isRegistered);
+		setErrors({});
 	}
 
 	function selectApartment(apartmentId: string) {
@@ -166,6 +185,13 @@ export default function AdminCrearReservaPage() {
 			startDate: "",
 			endDate: "",
 		}));
+		setErrors((current) => {
+			const next = { ...current };
+			delete next.apartmentId;
+			delete next.startDate;
+			delete next.endDate;
+			return next;
+		});
 	}
 
 	function handleCalendarRangeChange(startDate?: Date, endDate?: Date) {
@@ -174,6 +200,12 @@ export default function AdminCrearReservaPage() {
 			startDate: startDate ? serializeDateOnly(startDate).slice(0, 10) : "",
 			endDate: endDate ? serializeDateOnly(endDate).slice(0, 10) : "",
 		}));
+		setErrors((current) => {
+			const next = { ...current };
+			delete next.startDate;
+			delete next.endDate;
+			return next;
+		});
 	}
 
 	function applyUserSearch() {
@@ -183,6 +215,45 @@ export default function AdminCrearReservaPage() {
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		setSubmitAttempt((current) => current + 1);
+
+		const nextErrors: Record<string, string> = {};
+		if (!values.apartmentId) {
+			nextErrors.apartmentId = "Seleccioná un departamento.";
+		}
+
+		if (!values.startDate) {
+			nextErrors.startDate = "Seleccioná la fecha de ingreso.";
+		}
+		if (!values.endDate) {
+			nextErrors.endDate = "Seleccioná la fecha de salida.";
+		} else if (values.startDate && values.endDate <= values.startDate) {
+			nextErrors.endDate = "La fecha de salida debe ser posterior a la fecha de ingreso.";
+		} else if (selectedRangeUnavailable) {
+			nextErrors.endDate = "El rango seleccionado incluye fechas que no están disponibles.";
+		}
+
+		if (isRegisteredUser) {
+			if (!selectedUser) {
+				nextErrors.userId = "Seleccioná un usuario registrado.";
+			}
+		} else {
+			if (!values.firstName.trim()) {
+				nextErrors.firstName = "Ingresá el nombre del usuario invitado.";
+			}
+			if (!values.lastName.trim()) {
+				nextErrors.lastName = "Ingresá el apellido del usuario invitado.";
+			}
+			if (!phonePattern.test(values.telefono.trim())) {
+				nextErrors.telefono = "Ingresá un teléfono válido.";
+			}
+			if (!emailPattern.test(values.email.trim())) {
+				nextErrors.email = "Ingresá un email válido.";
+			}
+		}
+
+		setErrors(nextErrors);
+		if (Object.keys(nextErrors).length > 0) return;
 
 		if (reservationsQuery.isFetching) {
 			toast.error("Esperá a que se verifique la disponibilidad.");
@@ -191,37 +262,6 @@ export default function AdminCrearReservaPage() {
 
 		if (reservationsQuery.isError || !reservationsQuery.data) {
 			toast.error("No se pudo verificar la disponibilidad. Intentá nuevamente.");
-			return;
-		}
-
-		if (!values.startDate || !values.endDate) {
-			toast.error("Seleccioná las fechas de ingreso y salida.");
-			return;
-		}
-
-		if (values.endDate <= values.startDate) {
-			toast.error("La fecha de salida debe ser posterior a la fecha de ingreso.");
-			return;
-		}
-
-		if (selectedRangeUnavailable) {
-			toast.error("El rango seleccionado incluye fechas que no están disponibles.");
-			return;
-		}
-
-		if (isRegisteredUser && !selectedUser) {
-			toast.error("Seleccioná un usuario registrado.");
-			return;
-		}
-
-		if (
-			!isRegisteredUser &&
-			(!values.firstName.trim() ||
-				!values.lastName.trim() ||
-				!values.telefono.trim() ||
-				!values.email.trim())
-		) {
-			toast.error("Completá todos los datos del usuario invitado.");
 			return;
 		}
 
@@ -264,18 +304,22 @@ export default function AdminCrearReservaPage() {
 				</Link>
 			</div>
 
-			<form onSubmit={submit} className="space-y-6">
+			<form onSubmit={submit} noValidate className="space-y-6">
 				<div className="grid min-w-0 items-start gap-4 sm:gap-6 xl:grid-cols-2">
 					<section className="min-w-0 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-3 sm:p-5">
 						<h3 className="text-lg font-semibold text-[#385347]">Departamento y fechas</h3>
 						<label className="mt-4 block text-sm font-medium text-[#424a44]">
 							Departamento
 							<select
-								required
+								id="apartmentId"
 								value={values.apartmentId}
 								onChange={(event) => selectApartment(event.target.value)}
 								disabled={apartmentsQuery.isLoading || apartmentsQuery.isError}
-								className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+								aria-invalid={Boolean(errors.apartmentId)}
+								aria-describedby={errors.apartmentId ? "apartmentId-error" : undefined}
+								className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 font-normal ${
+									errors.apartmentId ? "border-[#b74f3d]" : "border-[#d8d5cd]"
+								}`}
 							>
 								<option value="">
 									{apartmentsQuery.isLoading ? "Cargando departamentos..." : "Seleccioná un departamento"}
@@ -286,6 +330,11 @@ export default function AdminCrearReservaPage() {
 									</option>
 								))}
 							</select>
+							{errors.apartmentId && (
+								<span id="apartmentId-error" className="mt-1 block text-sm text-[#b74f3d]">
+									{errors.apartmentId}
+								</span>
+							)}
 							{apartmentsQuery.isError && (
 								<span className="mt-1 block font-normal text-red-700">
 									No se pudieron cargar los departamentos.
@@ -323,7 +372,19 @@ export default function AdminCrearReservaPage() {
 									</button>
 								</p>
 							)}
-							<div className=" block m-auto max-w-2xl ">
+							<div
+								id="startDate"
+								tabIndex={-1}
+								aria-label="Selector de fechas de reserva"
+								aria-invalid={Boolean(errors.startDate || errors.endDate)}
+								aria-describedby={[
+									errors.startDate ? "startDate-error" : null,
+									errors.endDate ? "endDate" : null,
+								].filter(Boolean).join(" ") || undefined}
+								className={`block m-auto max-w-2xl rounded-md ${
+									errors.startDate || errors.endDate ? "ring-2 ring-[#b74f3d]" : ""
+								}`}
+							>
 								<ReservationCalendar
 									month={month}
 									onMonthChange={setMonth}
@@ -339,8 +400,18 @@ export default function AdminCrearReservaPage() {
 										reservationsQuery.isError
 									}
 								/>
+								{errors.startDate && (
+									<p id="startDate-error" className="mt-2 text-sm text-[#b74f3d]">
+										{errors.startDate}
+									</p>
+								)}
+								{errors.endDate && (
+									<p id="endDate" tabIndex={-1} className="mt-2 text-sm text-[#b74f3d]">
+										{errors.endDate}
+									</p>
+								)}
 							</div>
-							{selectedRangeUnavailable && (
+							{selectedRangeUnavailable && !errors.endDate && (
 								<p className="mt-2 text-sm text-red-700" role="alert">
 									El rango seleccionado incluye fechas que no están disponibles.
 								</p>
@@ -357,7 +428,7 @@ export default function AdminCrearReservaPage() {
 										type="radio"
 										name="reservation-user-type"
 										checked={isRegisteredUser}
-										onChange={() => setIsRegisteredUser(true)}
+										onChange={() => selectUserType(true)}
 									/>
 									Usuario registrado
 								</label>
@@ -366,7 +437,7 @@ export default function AdminCrearReservaPage() {
 										type="radio"
 										name="reservation-user-type"
 										checked={!isRegisteredUser}
-										onChange={() => setIsRegisteredUser(false)}
+										onChange={() => selectUserType(false)}
 									/>
 									Usuario invitado (Guest)
 								</label>
@@ -374,14 +445,22 @@ export default function AdminCrearReservaPage() {
 						</fieldset>
 
 						{isRegisteredUser ? (
-							<section className="min-w-0 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-3 sm:p-5">
+							<section
+								id="userSearch"
+								tabIndex={-1}
+								aria-label="Selector de usuario registrado"
+								aria-invalid={Boolean(errors.userId)}
+								aria-describedby={errors.userId ? "userId-error" : undefined}
+								className={`min-w-0 rounded-md border bg-[#fffdf9] p-3 sm:p-5 ${
+									errors.userId ? "border-[#b74f3d]" : "border-[#e0ded5]"
+								}`}
+							>
 								<div>
 									<h3 className="text-lg font-semibold text-[#385347]">Seleccionar usuario</h3>
 									<p className="mt-1 text-sm text-[#68716a]">
 										Buscá por nombre, apellido o email y elegí un usuario de la lista.
 									</p>
 								</div>
-
 								{selectedUser && (
 									<div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-[#edf2e8] p-3 text-sm text-[#385347]">
 										<p className="min-w-0 break-words">
@@ -390,7 +469,14 @@ export default function AdminCrearReservaPage() {
 										</p>
 										<button
 											type="button"
-											onClick={() => setSelectedUser(null)}
+											onClick={() => {
+												setSelectedUser(null);
+												setErrors((current) => {
+													const next = { ...current };
+													delete next.userId;
+													return next;
+												});
+											}}
 											className="font-semibold underline"
 										>
 											Quitar selección
@@ -452,6 +538,11 @@ export default function AdminCrearReservaPage() {
 										</button>
 									)}
 								</div>
+								{errors.userId && (
+									<p id="userId-error" className="mt-2 text-sm text-[#b74f3d]">
+										{errors.userId}
+									</p>
+								)}
 
 								<div
 									role="region"
@@ -504,7 +595,14 @@ export default function AdminCrearReservaPage() {
 															<td className="px-4 py-3">
 																<button
 																	type="button"
-																	onClick={() => setSelectedUser(user)}
+																	onClick={() => {
+																		setSelectedUser(user);
+																		setErrors((current) => {
+																			const next = { ...current };
+																			delete next.userId;
+																			return next;
+																		});
+																	}}
 																	aria-pressed={isSelected}
 																	className={`rounded-md px-3 py-1.5 text-sm font-semibold ${isSelected
 																		? "bg-[#dce8d8] text-[#385347]"
@@ -541,42 +639,78 @@ export default function AdminCrearReservaPage() {
 								<label className="block text-sm font-medium text-[#424a44]">
 									Nombre
 									<input
+										id="guestFirstName"
 										type="text"
-										required
 										value={values.firstName}
 										onChange={(event) => updateField("firstName", event.target.value)}
-										className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+										aria-invalid={Boolean(errors.firstName)}
+										aria-describedby={errors.firstName ? "guestFirstName-error" : undefined}
+										className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 font-normal ${
+											errors.firstName ? "border-[#b74f3d]" : "border-[#d8d5cd]"
+										}`}
 									/>
+									{errors.firstName && (
+										<span id="guestFirstName-error" className="mt-1 block text-sm font-normal text-[#b74f3d]">
+											{errors.firstName}
+										</span>
+									)}
 								</label>
 								<label className="block text-sm font-medium text-[#424a44]">
 									Apellido
 									<input
+										id="guestLastName"
 										type="text"
-										required
 										value={values.lastName}
 										onChange={(event) => updateField("lastName", event.target.value)}
-										className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+										aria-invalid={Boolean(errors.lastName)}
+										aria-describedby={errors.lastName ? "guestLastName-error" : undefined}
+										className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 font-normal ${
+											errors.lastName ? "border-[#b74f3d]" : "border-[#d8d5cd]"
+										}`}
 									/>
+									{errors.lastName && (
+										<span id="guestLastName-error" className="mt-1 block text-sm font-normal text-[#b74f3d]">
+											{errors.lastName}
+										</span>
+									)}
 								</label>
 								<label className="block text-sm font-medium text-[#424a44]">
 									Teléfono
 									<input
+										id="guestTelefono"
 										type="tel"
-										required
 										value={values.telefono}
 										onChange={(event) => updateField("telefono", event.target.value)}
-										className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+										aria-invalid={Boolean(errors.telefono)}
+										aria-describedby={errors.telefono ? "guestTelefono-error" : undefined}
+										className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 font-normal ${
+											errors.telefono ? "border-[#b74f3d]" : "border-[#d8d5cd]"
+										}`}
 									/>
+									{errors.telefono && (
+										<span id="guestTelefono-error" className="mt-1 block text-sm font-normal text-[#b74f3d]">
+											{errors.telefono}
+										</span>
+									)}
 								</label>
 								<label className="block text-sm font-medium text-[#424a44]">
 									Email
 									<input
+										id="guestEmail"
 										type="email"
-										required
 										value={values.email}
 										onChange={(event) => updateField("email", event.target.value)}
-										className="mt-1.5 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2.5 font-normal"
+										aria-invalid={Boolean(errors.email)}
+										aria-describedby={errors.email ? "guestEmail-error" : undefined}
+										className={`mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 font-normal ${
+											errors.email ? "border-[#b74f3d]" : "border-[#d8d5cd]"
+										}`}
 									/>
+									{errors.email && (
+										<span id="guestEmail-error" className="mt-1 block text-sm font-normal text-[#b74f3d]">
+											{errors.email}
+										</span>
+									)}
 								</label>
 							</section>
 						)}
@@ -594,13 +728,11 @@ export default function AdminCrearReservaPage() {
 						type="submit"
 						disabled={
 							mutation.isPending ||
-							!values.apartmentId ||
 							apartmentsQuery.isLoading ||
 							apartmentsQuery.isError ||
 							reservationsQuery.isFetching ||
 							reservationsQuery.isError ||
-							selectedRangeUnavailable ||
-							(isRegisteredUser && (!selectedUser || usersQuery.isFetching || usersQuery.isError)) ||
+							(isRegisteredUser && (usersQuery.isFetching || usersQuery.isError)) ||
 							apartmentsQuery.data?.length === 0
 						}
 						className="w-full rounded-lg bg-[#385347] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"

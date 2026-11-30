@@ -14,6 +14,7 @@ type ImageGalleryManagerProps = {
 	disabled?: boolean;
 	disabledMessage?: string;
 	showGallery?: boolean;
+	hasError?: boolean;
 };
 
 export default function ImageGalleryManager({
@@ -25,6 +26,7 @@ export default function ImageGalleryManager({
 	disabled = false,
 	disabledMessage,
 	showGallery = true,
+	hasError = false,
 }: ImageGalleryManagerProps) {
 	const queryClient = useQueryClient();
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -136,7 +138,9 @@ export default function ImageGalleryManager({
 			onDragLeave={handleDragLeave}
 			onDrop={handleDrop}
 			className={`space-y-5 rounded-md border-2 border-dashed p-4 transition-colors ${
-				isDragActive
+				hasError
+					? "border-[#b74f3d]"
+					: isDragActive
 					? "border-[#385347] bg-[#edf2e8]"
 					: "border-[#e5e7eb] bg-[#fffdf9]"
 			}`}
@@ -164,9 +168,12 @@ export default function ImageGalleryManager({
 					disabled={disabled || (!apartmentId && !onFilesSelected) || addMutation.isPending}
 				/>
 				<button
+					id="images"
 					type="button"
 					onClick={() => fileInputRef.current?.click()}
 					disabled={disabled || (!apartmentId && !onFilesSelected) || addMutation.isPending}
+					aria-invalid={hasError}
+					aria-describedby={hasError ? "images-error" : undefined}
 					className="inline-flex items-center justify-center gap-2 self-start rounded-md bg-[#385347] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
 				>
 					{addMutation.isPending ? (

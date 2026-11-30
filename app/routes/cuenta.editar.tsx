@@ -7,6 +7,7 @@ import PasswordRequirements from "~/components/PasswordRequirements";
 import { useAuthentication } from "~/components/NavegacionUsuario";
 import { deleteUser, updateUser, updateUserPassword } from "~/utils/api";
 import { UserType } from "~/types/User";
+import { useFocusError } from "~/hooks/useFocusError";
 import { validatePassword } from "~/utils/passwordValidation";
 
 type AccountForm = {
@@ -49,8 +50,24 @@ export default function EditAccountRoute() {
 	const [passwordTouched, setPasswordTouched] = useState<
 		Partial<Record<keyof PasswordForm, boolean>>
 	>({});
+	const [passwordSubmitAttempt, setPasswordSubmitAttempt] = useState(0);
 	const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 	const passwordValidation = validatePassword(passwordForm.newPwd);
+	const passwordErrors = {
+		oldPwd: passwordForm.oldPwd ? undefined : "Ingresá tu contraseña actual.",
+		newPwd: passwordValidation.isValid
+			? undefined
+			: "La contraseña todavía no cumple todos los requisitos.",
+		confirmPwd:
+			passwordForm.newPwd === passwordForm.confirmPwd
+				? undefined
+				: "Las contraseñas no coinciden.",
+	};
+	useFocusError(passwordErrors, passwordSubmitAttempt > 0, passwordSubmitAttempt, {
+		oldPwd: "account-old-password",
+		newPwd: "account-new-password",
+		confirmPwd: "account-confirm-password",
+	});
 
 	useEffect(() => {
 		if (!authQuery.data) return;
@@ -103,6 +120,7 @@ export default function EditAccountRoute() {
 
 	function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		setPasswordSubmitAttempt((current) => current + 1);
 		setPasswordTouched({ oldPwd: true, newPwd: true, confirmPwd: true });
 		if (
 			!passwordForm.oldPwd ||
