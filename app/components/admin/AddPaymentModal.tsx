@@ -61,7 +61,7 @@ export default function AddPaymentModal({
 				parseDateOnly(reservation.checkInDate),
 				parseDateOnly(reservation.checkOutDate),
 			),
-		) + 1;
+		);
 	const fullCost = nightsInReservation * (reservation.apartment?.price || 0);
 
 	return (
