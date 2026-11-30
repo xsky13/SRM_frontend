@@ -203,6 +203,7 @@ export async function getAdminReservationsByUser(
     dateFilter: AdminReservationDateFilter = AdminReservationDateFilter.None,
     state?: ReservationState,
     includeDeleted = false,
+    apartmentId?: string,
 ): Promise<PagedResponse<ReservationDetail>> {
     return getPagedResponse<ReservationDetail>(
         `/api/reservation/admin/user/${encodeURIComponent(userId)}`,
@@ -212,6 +213,7 @@ export async function getAdminReservationsByUser(
             DateFilter: dateFilter,
             ...(state === undefined ? {} : { State: state }),
             IncludeDeleted: includeDeleted,
+            ...(apartmentId ? { ApartmentId: apartmentId } : {}),
         },
     );
 }

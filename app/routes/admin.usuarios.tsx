@@ -1,19 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
-import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
+import { Link, useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
-
 import { UserType, type User, type UserSearchDto } from "~/types/User";
 import {
 	getAdminUserById,
-	getAdminUserReservations,
 	getAdminUsers,
 	searchAdminUsers,
 } from "~/utils/api";
-import { formatDateOnly } from "~/utils/dateOnly";
-import { XIcon } from "lucide-react";
+import { SquareArrowOutUpRight } from "lucide-react";
 
 export function meta() {
 	return [{ title: "Usuarios | Administración | Reservas Moreno" }];
@@ -39,136 +35,6 @@ function getUserTypeLabel(userType: User["usertype"]) {
 	}
 }
 
-function formatDate(value: string) {
-	return formatDateOnly(value, {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	});
-}
-
-function UserReservationsModal({
-	user,
-	onClose,
-}: {
-	user: UserSearchDto;
-	onClose: () => void;
-}) {
-	const [pageNumber, setPageNumber] = useState(1);
-	const [pageSize, setPageSize] = useState(5);
-	const reservationsQuery = useQuery({
-		queryKey: ["admin-user-reservations", user.id, pageNumber, pageSize],
-		queryFn: () => getAdminUserReservations(user.id, pageNumber, pageSize),
-		meta: { silent: true },
-	});
-	const reservationsPage = reservationsQuery.data;
-
-	return (
-		<div className="fixed inset-0 z-[1600] flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-6">
-			<section
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby="admin-user-reservations-title"
-				className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-xl bg-[#fffdf9] p-6 shadow-xl relative"
-			>
-				<div className="flex items-start justify-between gap-4">
-					<div>
-						<h2 id="admin-user-reservations-title" className="text-xl font-semibold text-[#202722] flex items-center flex-wrap">
-							Reservas de&nbsp; <span className="inline-block w-80 sm:w-96 md:w-[40rem] overflow-hidden text-ellipsis text-nowrap">{user.name} {user.lastName}</span>
-						</h2>
-						<p className="mt-1 text-sm text-[#68716a]">{user.email}</p>
-					</div>
-					<button
-						type="button"
-						onClick={onClose}
-						className="absolute top-4 right-4 rounded-md border border-[#d8d5ca] px-3 py-1.5 text-sm font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
-					>
-						<XIcon size={17} />
-					</button>
-				</div>
-
-				<div className="flex flex-col sm:flex-row justify-between gap-y-2 sm:items-center mt-5">
-					<p className="text-gray-900 text-sm">Se muestran las reservas próximas del usuario</p>
-					<label className="flex items-center gap-2 text-sm text-[#68716a]">
-						Filas por página
-						<select
-							value={pageSize}
-							onChange={(event) => {
-								setPageSize(Number(event.target.value));
-								setPageNumber(1);
-							}}
-							className="rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-3 py-2 text-[#202722]"
-						>
-							{PAGE_SIZE_OPTIONS.map((size) => (
-								<option key={size} value={size}>{size}</option>
-							))}
-						</select>
-					</label>
-				</div>
-
-				<div className="mt-4 min-h-0 flex-1 overflow-auto rounded-md border border-[#e0ded5]">
-					{reservationsQuery.isPending ? (
-						<LoadingState
-							variant="inline"
-							label="Cargando reservas..."
-							className="w-full py-8"
-						/>
-					) : reservationsQuery.isError ? (
-						<p role="alert" className="px-4 py-8 text-center text-red-700">
-							No se pudieron cargar las reservas:{" "}
-							{reservationsQuery.error instanceof Error
-								? reservationsQuery.error.message
-								: "Error desconocido"}
-						</p>
-					) : !reservationsPage ? (
-						<p className="px-4 py-8 text-center text-[#68716a]">
-							No se pudieron cargar las reservas.
-						</p>
-					) : reservationsPage.totalRecords === 0 ? (
-						<p className="px-4 py-8 text-center text-[#68716a]">
-							Este usuario no tiene reservas.
-						</p>
-					) : (
-						<table className="w-full min-w-[600px] border-collapse text-left text-sm">
-							<thead className="sticky top-0 bg-[#edf2e8] text-[#385347]">
-								<tr>
-									<th scope="col" className="px-4 py-3 font-semibold">Departamento</th>
-									<th scope="col" className="px-4 py-3 font-semibold">Check-in</th>
-									<th scope="col" className="px-4 py-3 font-semibold">Check-out</th>
-									<th scope="col" className="px-4 py-3 font-semibold">Estado</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-[#ece7df]">
-								{reservationsPage.data.map((reservation) => (
-									<tr key={reservation.id}>
-										<td className="px-4 py-3">{reservation.apartmentName}</td>
-										<td className="whitespace-nowrap px-4 py-3">{formatDate(reservation.checkInDate)}</td>
-										<td className="whitespace-nowrap px-4 py-3">{formatDate(reservation.checkOutDate)}</td>
-										<td className="px-4 py-3">
-											{RESERVATION_STATE_LABEL[reservation.reservationState] ?? "Desconocido"}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					)}
-				</div>
-
-				{reservationsPage && reservationsPage.totalRecords > 0 && (
-					<PaginationControls
-						currentPage={pageNumber}
-						totalPages={reservationsPage.totalPages}
-						summary={`Página ${reservationsPage.pageNumber} de ${reservationsPage.totalPages} · ${reservationsPage.totalRecords} reservas`}
-						onPageChange={setPageNumber}
-						isDisabled={reservationsQuery.isFetching}
-						ariaLabel={`Paginación de reservas de ${user.name}`}
-					/>
-				)}
-			</section>
-		</div>
-	);
-}
-
 export default function AdminUsuariosPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const pageParam = Number(searchParams.get("page"));
@@ -183,7 +49,6 @@ export default function AdminUsuariosPage() {
 	const filterGuests = searchParams.get("filterGuests") === "true";
 	const isSearchActive = Boolean(appliedSearchType && searchQuery);
 	const [searchInput, setSearchInput] = useState(searchQuery);
-	const [reservationsUser, setReservationsUser] = useState<UserSearchDto | null>(null);
 	const usersQuery = useQuery({
 		queryKey: ["admin-users", pageNumber, pageSize, appliedSearchType, searchQuery, filterGuests],
 		queryFn: async () => {
@@ -243,7 +108,6 @@ export default function AdminUsuariosPage() {
 		event.preventDefault();
 		const query = searchInput.trim();
 		if (!query) return;
-		setReservationsUser(null);
 		updateSearchParameters({
 			page: "1",
 			filterType: searchType,
@@ -350,7 +214,6 @@ export default function AdminUsuariosPage() {
 						type="button"
 						onClick={() => {
 							setSearchInput("");
-							setReservationsUser(null);
 							updateSearchParameters({
 								page: "1",
 								filterType: null,
@@ -363,7 +226,9 @@ export default function AdminUsuariosPage() {
 					</button>
 				)}
 			</form>
-			<em className="mb-3 inline-block text-muted-foreground text-sm">Puede haber más información en la tabla. Desplazese hacia la derecha en la tabla para ver acciones y mas resultados</em>
+			<em className="mb-3 inline-block text-sm text-muted-foreground">
+				Puede haber más información en la tabla. Desplazese hacia la derecha en la tabla para ver acciones y mas resultados
+			</em>
 
 			<div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">
 				<table className="w-full min-w-[900px] border-collapse text-left text-sm">
@@ -374,13 +239,13 @@ export default function AdminUsuariosPage() {
 							<th scope="col" className="px-5 py-4 font-semibold">Email</th>
 							<th scope="col" className="px-5 py-4 font-semibold">Teléfono</th>
 							<th scope="col" className="px-5 py-4 font-semibold">Tipo</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Reservas</th>
+							<th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-[#ece7df] text-[#202722]">
 						{usersQuery.isLoading ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center">
+								<td colSpan={6} className="px-5 py-8 text-center">
 									<LoadingState
 										variant="inline"
 										label="Cargando usuarios..."
@@ -390,7 +255,7 @@ export default function AdminUsuariosPage() {
 							</tr>
 						) : usersQuery.isError ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center text-red-700">
+								<td colSpan={6} className="px-5 py-8 text-center text-red-700">
 									No se pudieron cargar los usuarios:{" "}
 									{usersQuery.error instanceof Error
 										? usersQuery.error.message
@@ -399,33 +264,32 @@ export default function AdminUsuariosPage() {
 							</tr>
 						) : users.length === 0 ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center text-[#68716a]">
+								<td colSpan={6} className="px-5 py-8 text-center text-[#68716a]">
 									{isSearchActive
 										? "No se encontraron usuarios para esa búsqueda"
 										: "No hay usuarios registrados"}
 								</td>
 							</tr>
 						) : (
-							users.map((user) => {
-								return (
-									<tr key={user.id}>
-										<td className="px-5 py-4">{user.name}</td>
-										<td className="px-5 py-4">{user.lastName}</td>
-										<td className="px-5 py-4">{user.email}</td>
-										<td className="px-5 py-4">{user.telefono}</td>
-										<td className="px-5 py-4">{getUserTypeLabel(user.usertype)}</td>
-										<td className="px-5 py-4">
-											<button
-												type="button"
-												onClick={() => setReservationsUser(user)}
-												className="rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
-											>
-												Ver reservas
-											</button>
-										</td>
-									</tr>
-								);
-							})
+							users.map((user) => (
+								<tr key={user.id}>
+									<td className="px-5 py-4">{user.name}</td>
+									<td className="px-5 py-4">{user.lastName}</td>
+									<td className="px-5 py-4">{user.email}</td>
+									<td className="px-5 py-4">{user.telefono}</td>
+									<td className="px-5 py-4">{getUserTypeLabel(user.usertype)}</td>
+									<td className="px-5 py-4">
+										<Link
+											to={`/admin/usuarios/${encodeURIComponent(user.id)}/reservas`}
+											className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+											target="_blank"
+										>
+											Ver reservas
+											<SquareArrowOutUpRight size={16} />
+										</Link>
+									</td>
+								</tr>
+							))
 						)}
 					</tbody>
 				</table>
@@ -439,12 +303,6 @@ export default function AdminUsuariosPage() {
 					onPageChange={(page) => updateSearchParameters({ page: String(page) })}
 					isDisabled={usersQuery.isFetching}
 					ariaLabel="Paginación de usuarios"
-				/>
-			)}
-			{reservationsUser && (
-				<UserReservationsModal
-					user={reservationsUser}
-					onClose={() => setReservationsUser(null)}
 				/>
 			)}
 		</section>
