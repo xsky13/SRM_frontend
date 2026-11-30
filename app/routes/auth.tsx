@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import api from "~/utils/api";
 import { ApiError } from "~/types/ApiError";
 import PasswordRequirements from "~/components/PasswordRequirements";
+import { useFocusError } from "~/hooks/useFocusError";
 import { validatePassword } from "~/utils/passwordValidation";
 
 type AuthMode = "login" | "register";
@@ -61,8 +62,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 	const queryClient = useQueryClient();
 	const [values, setValues] = useState(initialValues);
 	const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
+	const [submitAttempt, setSubmitAttempt] = useState(0);
 	const passwordValidation = validatePassword(values.pwd);
 	const errors = validate(values, mode, passwordValidation);
+	useFocusError(errors, submitAttempt > 0, submitAttempt);
 	const navigationState = location.state as {
 		returnTo?: unknown;
 		reservation?: unknown;
@@ -102,6 +105,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 
 	function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		setSubmitAttempt((current) => current + 1);
 		setTouched({ firstName: true, lastName: true, telefono: true, email: true, pwd: true, confirmPwd: true });
 		if (Object.keys(errors).length > 0) return;
 		mutation.mutate();

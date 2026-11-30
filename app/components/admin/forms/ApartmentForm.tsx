@@ -14,6 +14,7 @@ import ApartmentFormLayout, {
 	type ApartmentFormField,
 	type ApartmentFormValues,
 } from "~/components/admin/forms/ApartmentFormLayout";
+import { useFocusError } from "~/hooks/useFocusError";
 import { createApartment, updateApartment } from "~/utils/api";
 
 type ApartmentFormProps = {
@@ -109,7 +110,12 @@ export default function ApartmentForm({ initialData, isEditing }: ApartmentFormP
 	const [values, setValues] = useState(() => getFormValues(initialData));
 	const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 	const [submitted, setSubmitted] = useState(false);
+	const [submitAttempt, setSubmitAttempt] = useState(0);
 	const errors = validate(values, isEditing, selectedFiles);
+	useFocusError(errors, submitted, submitAttempt, {
+		latitude: "location-map",
+		longitude: "location-map",
+	});
 
 	const mutation = useMutation({
 		mutationFn: async () => {
@@ -155,6 +161,7 @@ export default function ApartmentForm({ initialData, isEditing }: ApartmentFormP
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setSubmitted(true);
+		setSubmitAttempt((current) => current + 1);
 		if (Object.keys(errors).length > 0) return;
 		mutation.mutate();
 	}
@@ -182,6 +189,7 @@ export default function ApartmentForm({ initialData, isEditing }: ApartmentFormP
 				selectedFiles={isEditing ? [] : selectedFiles}
 				disabled={mutation.isPending}
 				showGallery={isEditing}
+				hasError={submitted && Boolean(errors.images)}
 			/>
 		</ApartmentFormLayout>
 	);
