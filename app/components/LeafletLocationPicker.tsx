@@ -68,6 +68,10 @@ export default function LeafletLocationPicker({
 	useEffect(() => {
 		if (!initialPosition || hasSelectedPosition) return;
 		setPosition(new LatLng(initialPosition.latitude, initialPosition.longitude));
+		onChange({
+			latitude: initialPosition.latitude, 
+			longitude: initialPosition.longitude
+		});
 	}, [hasSelectedPosition, initialPosition]);
 
 	function handleMapClick(coordinates: Coordinates) {
