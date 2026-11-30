@@ -108,32 +108,36 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-	let message = "Oops!";
-	let details = "Ocurrio un error inesperado de nuestro lado.";
-	let stack: string | undefined;
+    const isDev = import.meta.env.DEV;
 
-	if (isRouteErrorResponse(error)) {
-		message = error.status === 404 ? "404" : "Error";
-		details =
-			error.status === 404
-				? "La pagina que buscaba no pudo ser encontrada."
-				: error.statusText || details;
-	} else if (import.meta.env.DEV && error && error instanceof Error) {
-		details = error.message;
-		stack = error.stack;
-	}
+    let message = "Oops!";
+    let details = "Ocurrió un error inesperado de nuestro lado.";
+    let stack: string | undefined;
 
-	// useEffect(() => document.title = "Error", []);
+    if (isRouteErrorResponse(error)) {
+        message = error.status === 404 ? "404" : "Error";
 
-	return (
-		<main className="pt-16 p-4 container mx-auto">
-			<h1>{message}</h1>
-			<p className="mt-5">{details}</p>
-			{stack && (
-				<pre className="w-full p-4 overflow-x-auto">
-					<code>{stack}</code>
-				</pre>
-			)}
-		</main>
-	);
+        details =
+            error.status === 404
+                ? "La página que buscaba no pudo ser encontrada."
+                : isDev
+                    ? error.statusText || details
+                    : details;
+    } else if (isDev && error instanceof Error) {
+        details = error.message;
+        stack = error.stack;
+    }
+
+    return (
+        <main className="pt-16 p-4 container mx-auto">
+            <h1>{message}</h1>
+            <p className="mt-5">{details}</p>
+
+            {stack && (
+                <pre className="w-full p-4 overflow-x-auto">
+                    <code>{stack}</code>
+                </pre>
+            )}
+        </main>
+    );
 }
