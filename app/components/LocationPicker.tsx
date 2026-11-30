@@ -11,6 +11,7 @@ export type LocationPickerProps = {
     location: string;
     onChange: (coordinates: Coordinates) => void;
     onAddressChange: (address: string) => void;
+    addressError?: string;
     initialPosition?: Coordinates;
 };
 

@@ -10,6 +10,12 @@ import {
 import "leaflet/dist/leaflet.css";
 import type { Coordinates, LocationPickerProps } from "~/components/LocationPicker";
 
+type NominatimSuggestion = {
+	display_name: string;
+	lat: string;
+	lon: string;
+};
+
 type NominatimResult = {
 	coordinates: Coordinates;
 	address: string;
@@ -86,6 +92,7 @@ export default function LeafletLocationPicker({
 	location,
 	onChange,
 	onAddressChange,
+	addressError,
 	initialPosition,
 }: LocationPickerProps) {
 	const defaultPosition = {
@@ -99,8 +106,13 @@ export default function LeafletLocationPicker({
 				: null,
 	);
 	const [searchPosition, setSearchPosition] = useState<Coordinates>();
+	const [suggestions, setSuggestions] = useState<NominatimSuggestion[]>([]);
+	const [searchStatus, setSearchStatus] = useState<"idle" | "loading" | "empty" | "error">("idle");
+	const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
 	const [hasSelectedPosition, setHasSelectedPosition] = useState(false);
 	const [geocodingError, setGeocodingError] = useState<string | null>(null);
+	const pickerRef = useRef<HTMLDivElement>(null);
+	const searchRequestRef = useRef<AbortController | null>(null);
 	const locationRef = useRef(location);
 	const lastObservedLocationRef = useRef(location);
 	const skipNextSearchRef = useRef(false);
@@ -115,23 +127,31 @@ export default function LeafletLocationPicker({
 		if (skipNextSearchRef.current) {
 			skipNextSearchRef.current = false;
 			lastObservedLocationRef.current = location;
+			setSuggestions([]);
+			setSearchStatus("idle");
 			return;
 		}
 		if (lastObservedLocationRef.current === location) return;
 		lastObservedLocationRef.current = location;
 		reverseRequestRef.current?.abort();
 		setGeocodingError(null);
+		setSuggestions([]);
 
 		const query = location.trim();
-		if (!query) return;
+		if (!query) {
+			setSearchStatus("idle");
+			return;
+		}
 
 		const controller = new AbortController();
+		searchRequestRef.current = controller;
+		setSearchStatus("loading");
 		const timeoutId = window.setTimeout(async () => {
 			try {
 				const params = new URLSearchParams({
 					q: query,
 					format: "json",
-					limit: "1",
+					limit: "5",
 					"accept-language": "es",
 				});
 				const response = await fetch(
@@ -142,30 +162,23 @@ export default function LeafletLocationPicker({
 
 				const results: unknown = await response.json();
 				if (controller.signal.aborted || locationRef.current.trim() !== query) return;
-				if (!Array.isArray(results) || results.length === 0) {
-					setGeocodingError("No se encontró esa dirección.");
-					return;
-				}
-				const result = parseNominatimResult(results[0]);
-				if (!result) throw new Error("La respuesta de geocodificación no es válida.");
-				if (controller.signal.aborted || locationRef.current.trim() !== query) return;
-
-				setGeocodingError(null);
-				setHasSelectedPosition(true);
-				setPosition(new LatLng(
-					result.coordinates.latitude,
-					result.coordinates.longitude,
-				));
-				setSearchPosition(result.coordinates);
-				callbacksRef.current.onChange(result.coordinates);
-				if (result.address !== locationRef.current) {
-					skipNextSearchRef.current = true;
-					locationRef.current = result.address;
-					callbacksRef.current.onAddressChange(result.address);
-				}
+				const matches = Array.isArray(results)
+					? results.flatMap((item): NominatimSuggestion[] => {
+						const result = parseNominatimResult(item);
+						if (!result || !isRecord(item)) return [];
+						return [{
+							display_name: result.address,
+							lat: String(item.lat),
+							lon: String(item.lon),
+						}];
+					})
+					: [];
+				setSuggestions(matches.slice(0, 5));
+				setSearchStatus(matches.length > 0 ? "idle" : "empty");
+				setIsSuggestionsOpen(true);
 			} catch {
 				if (!controller.signal.aborted) {
-					setGeocodingError("No se pudo buscar la dirección. Intentá nuevamente.");
+					setSearchStatus("error");
 				}
 			}
 		}, 500);
@@ -177,7 +190,18 @@ export default function LeafletLocationPicker({
 	}, [location]);
 
 	useEffect(() => {
-		return () => reverseRequestRef.current?.abort();
+		function handleOutsideClick(event: MouseEvent) {
+			if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) {
+				setIsSuggestionsOpen(false);
+			}
+		}
+
+		document.addEventListener("mousedown", handleOutsideClick);
+		return () => {
+			document.removeEventListener("mousedown", handleOutsideClick);
+			searchRequestRef.current?.abort();
+			reverseRequestRef.current?.abort();
+		};
 	}, []);
 
 	useEffect(() => {
@@ -190,6 +214,8 @@ export default function LeafletLocationPicker({
 	}, [hasSelectedPosition, initialPosition]);
 
 	function handleMapClick(coordinates: Coordinates) {
+		setIsSuggestionsOpen(false);
+		setSuggestions([]);
 		setHasSelectedPosition(true);
 		setSearchPosition(undefined);
 		setPosition(new LatLng(coordinates.latitude, coordinates.longitude));
@@ -244,8 +270,97 @@ export default function LeafletLocationPicker({
 			});
 	}
 
+	function selectSuggestion(suggestion: NominatimSuggestion) {
+		const coordinates = {
+			latitude: Number.parseFloat(suggestion.lat),
+			longitude: Number.parseFloat(suggestion.lon),
+		};
+		if (!Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
+			setSearchStatus("error");
+			return;
+		}
+
+		searchRequestRef.current?.abort();
+		setIsSuggestionsOpen(false);
+		setSuggestions([]);
+		setSearchStatus("idle");
+		setGeocodingError(null);
+		setHasSelectedPosition(true);
+		setPosition(new LatLng(coordinates.latitude, coordinates.longitude));
+		setSearchPosition(coordinates);
+		callbacksRef.current.onChange(coordinates);
+		if (suggestion.display_name !== locationRef.current) {
+			skipNextSearchRef.current = true;
+			locationRef.current = suggestion.display_name;
+			callbacksRef.current.onAddressChange(suggestion.display_name);
+		}
+	}
+
 	return (
-		<div>
+		<div ref={pickerRef}>
+			<label className="mb-1.5 block text-sm font-semibold text-[#385347]" htmlFor="location">
+				Dirección
+			</label>
+			<div className="relative">
+				<input
+					id="location"
+					name="location"
+					type="text"
+					value={location}
+					onChange={(event) => {
+						locationRef.current = event.target.value;
+						setIsSuggestionsOpen(true);
+						onAddressChange(event.target.value);
+					}}
+					aria-invalid={Boolean(addressError)}
+					aria-describedby={addressError ? "location-error" : undefined}
+					aria-expanded={isSuggestionsOpen}
+					aria-controls="location-suggestions"
+					autoComplete="off"
+					className={`w-full rounded-md border bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68] ${
+						addressError ? "border-[#b74f3d] focus:border-[#b74f3d]" : "border-[#e5e7eb]"
+					}`}
+				/>
+				{isSuggestionsOpen && (suggestions.length > 0 || searchStatus !== "idle") && (
+					<ul
+						id="location-suggestions"
+						aria-label="Sugerencias de dirección"
+						className="absolute inset-x-0 top-full z-[1000] mt-1 max-h-60 overflow-y-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] py-1 shadow-lg"
+					>
+						{searchStatus === "loading" && (
+							<li className="px-3 py-2 text-sm text-[#68716a]" role="status">
+								Buscando...
+							</li>
+						)}
+						{suggestions.map((suggestion) => (
+							<li key={`${suggestion.lat},${suggestion.lon},${suggestion.display_name}`}>
+								<button
+									type="button"
+									onClick={() => selectSuggestion(suggestion)}
+									className="w-full px-3 py-2 text-left text-sm text-[#202722] hover:bg-[#edf2e8] focus:bg-[#edf2e8] focus:outline-none"
+								>
+									{suggestion.display_name}
+								</button>
+							</li>
+						))}
+						{searchStatus === "empty" && (
+							<li className="px-3 py-2 text-sm text-[#68716a]">
+								No se encontraron resultados
+							</li>
+						)}
+						{searchStatus === "error" && (
+							<li className="px-3 py-2 text-sm text-[#b74f3d]" role="alert">
+								No se pudieron cargar las sugerencias.
+							</li>
+						)}
+					</ul>
+				)}
+			</div>
+			{addressError && (
+				<span id="location-error" className="mt-1 block text-xs text-[#b74f3d]">
+					{addressError}
+				</span>
+			)}
 			<MapContainer
 				center={[
 					(initialPosition ?? defaultPosition).latitude,
