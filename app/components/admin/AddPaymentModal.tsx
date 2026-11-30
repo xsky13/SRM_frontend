@@ -24,7 +24,10 @@ export default function AddPaymentModal({
 			addAdminReservationPayment(id, paymentAmount),
 		meta: { silent: true },
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: ["admin-reservations"] });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["admin-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["admin-reservation-search"] }),
+			]);
 			toast.success("Pago registrado correctamente");
 			setAmount("");
 			onClose();
