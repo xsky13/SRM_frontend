@@ -163,8 +163,10 @@ export default function ApartmentFormLayout({
 					}`}
 				>
 					<LocationPicker
+						location={values.location}
 						initialPosition={initialPosition}
 						onChange={onLocationChange}
+						onAddressChange={(address) => onFieldChange("location", address)}
 					/>
 				</div>
 				{requestCurrentLocation && loading && (
