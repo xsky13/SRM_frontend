@@ -143,10 +143,6 @@ export default function ApartmentFormLayout({
 			{field("price", "Precio por día", "number")}
 			<div className="space-y-2">
 				{/* <span className="block text-sm font-semibold text-[#385347]">Ubicación</span> */}
-				{field("location", "Dirección")}
-				<p className="text-xs text-[#68716a]">
-					Hacé clic en el mapa para fijar el punto exacto.
-				</p>
 				<div
 					id="location-map"
 					tabIndex={-1}
@@ -167,8 +163,12 @@ export default function ApartmentFormLayout({
 						initialPosition={initialPosition}
 						onChange={onLocationChange}
 						onAddressChange={(address) => onFieldChange("location", address)}
+						addressError={submitted ? errors.location : undefined}
 					/>
 				</div>
+				<p className="text-xs text-[#68716a]">
+					Hacé clic en el mapa para fijar el punto exacto.
+				</p>
 				{requestCurrentLocation && loading && (
 					<p className="text-sm text-[#68716a]" role="status">
 						Obteniendo tu ubicación para centrar el mapa...
@@ -186,9 +186,6 @@ export default function ApartmentFormLayout({
 							Reintentar
 						</button>
 					</div>
-				)}
-				{submitted && errors.location && (
-					<span id="location-error" className="block text-xs text-[#b74f3d]">{errors.location}</span>
 				)}
 				{submitted && errors.latitude && (
 					<span id="latitude-error" className="block text-xs text-[#b74f3d]">{errors.latitude}</span>
