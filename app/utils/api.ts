@@ -111,6 +111,13 @@ export async function updateUser(user: UpdateUserInput): Promise<void> {
     await api.put('/api/user', user);
 }
 
+export async function updateAdminUser(
+    id: string,
+    user: UpdateUserInput,
+): Promise<void> {
+    await api.put(`/api/user/${encodeURIComponent(id)}`, user);
+}
+
 export async function updateUserPassword(input: UpdateUserPasswordInput): Promise<void> {
     const { data } = await api.put<boolean>('/api/user/password', {
         NewPwd: input.newPwd,

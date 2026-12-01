@@ -858,7 +858,9 @@ export default function AdminReservasPage() {
 																			case ReservationState.PaymentPending:
 																				return <em className="text-xs text-muted-foreground mt-3 inline-block">Esta reserva tiene un pago pendiente. No puede agregar pagos.</em>
 																			default:
-																				return <button
+																				return reservation.hasConflict ? (
+																					<em className="text-xs text-muted-foreground">No se pueden agregar pagos a reservas con conflictos de fecha.</em>
+																				) : <button
 																					type="button"
 																					onClick={() => setSelectedReservation(reservation)}
 																					className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm

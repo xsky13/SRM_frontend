@@ -9,6 +9,7 @@ import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import AddPaymentModal from "~/components/admin/AddPaymentModal";
 import CancelReservationModal from "~/components/admin/CancelReservationModal";
+import EditUserModal from "~/components/admin/EditUserModal";
 import ReservationSearchSelectionModal from "~/components/admin/ReservationSearchSelectionModal";
 import {
 	AdminReservationDateFilter,
@@ -27,7 +28,7 @@ import {
 import { statusColors } from "~/types/pills";
 
 export function meta() {
-	return [{ title: "Reservas del usuario | Administración | Reservas Moreno" }];
+	return [{ title: "Detalle del usuario | Administración | Reservas Moreno" }];
 }
 
 const RESERVATION_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -118,6 +119,7 @@ export default function AdminUsuarioReservasPage() {
 	const [isApartmentPickerOpen, setIsApartmentPickerOpen] = useState(false);
 	const [selectedReservation, setSelectedReservation] = useState<ReservationDetail | null>(null);
 	const [reservationToCancel, setReservationToCancel] = useState<ReservationDetail | null>(null);
+	const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
 	const userQuery = useQuery({
 		queryKey: ["admin-user", userId],
 		queryFn: () => {
@@ -205,9 +207,16 @@ export default function AdminUsuarioReservasPage() {
 						Volver a usuarios
 					</Link>
 					<h2 className="mt-3 font-serif text-4xl tracking-[-0.04em] text-[#385347]">
-						Reservas de {user.name} {user.lastName}
+						Detalles de {user.name} {user.lastName}
 					</h2>
 					<p className="mt-2 text-sm text-[#68716a]">{user.email} &nbsp;•&nbsp; {user.telefono}</p>
+					<button
+						type="button"
+						onClick={() => setIsEditUserModalOpen(true)}
+						className="mt-3 rounded-md bg-[#385347] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2c4238]"
+					>
+						Editar usuario
+					</button>
 				</div>
 				<label className="flex items-center gap-2 text-sm text-[#68716a]">
 					Filas por página
@@ -431,12 +440,9 @@ export default function AdminUsuarioReservasPage() {
 												{getReservationStateLabel(reservation.state)}
 											</span>
 											{reservation.hasConflict && (
-												<p
-													className="max-w-56 break-all text-xs font-semibold text-red-800"
-													role="status"
-												>
-													Conflicto con reserva: {reservation.conflictId ?? "confirmada"}
-												</p>
+												<span className={"bg-red-700 text-white inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"}>
+													Reserva no valida por conflictos
+												</span>
 											)}
 										</div>
 									</td>
@@ -448,25 +454,28 @@ export default function AdminUsuarioReservasPage() {
 												<em className="text-xs text-muted-foreground">Esta reserva ya terminó. No puede modificarla.</em>
 											) : (
 												<>
-													{reservation.state === ReservationState.Cancelled ||
-													reservation.state === ReservationState.ConfirmedPaymentComplete ||
-													reservation.state === ReservationState.PaymentPending ? (
-														<em className="text-xs text-muted-foreground">
-															{reservation.state === ReservationState.Cancelled
-																? "Esta reserva está cancelada. No puede agregar pagos."
-																: reservation.state === ReservationState.PaymentPending
-																	? "Esta reserva tiene un pago pendiente. No puede agregar pagos."
-																	: "Esta reserva tiene sus pagos completos. No puede agregar pagos."}
-														</em>
-													) : (
-														<button
-															type="button"
-															onClick={() => setSelectedReservation(reservation)}
-															className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238]"
-														>
-															Registrar Pago
-														</button>
-													)}
+													{
+														reservation.hasConflict ? (
+															<em className="text-xs text-muted-foreground">No se pueden agregar pagos a reservas con conflictos de fecha.</em>
+														) : reservation.state === ReservationState.Cancelled ||
+															reservation.state === ReservationState.ConfirmedPaymentComplete ||
+															reservation.state === ReservationState.PaymentPending ? (
+															<em className="text-xs text-muted-foreground">
+																{reservation.state === ReservationState.Cancelled
+																	? "Esta reserva está cancelada. No puede agregar pagos."
+																	: reservation.state === ReservationState.PaymentPending
+																		? "Esta reserva tiene un pago pendiente. No puede agregar pagos."
+																		: "Esta reserva tiene sus pagos completos. No puede agregar pagos."}
+															</em>
+														) : (
+															<button
+																type="button"
+																onClick={() => setSelectedReservation(reservation)}
+																className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238]"
+															>
+																Registrar Pago
+															</button>
+														)}
 													{isReservationStartInFuture(reservation.checkInDate) ? (
 														reservation.state === ReservationState.Cancelled ? (
 															<em className="text-xs text-muted-foreground">Esta reserva ya está cancelada.</em>
@@ -506,6 +515,10 @@ export default function AdminUsuarioReservasPage() {
 			<AddPaymentModal
 				reservation={selectedReservation}
 				onClose={() => setSelectedReservation(null)}
+			/>
+			<EditUserModal
+				user={isEditUserModalOpen ? user : null}
+				onClose={() => setIsEditUserModalOpen(false)}
 			/>
 			<CancelReservationModal
 				isOpen={reservationToCancel !== null}

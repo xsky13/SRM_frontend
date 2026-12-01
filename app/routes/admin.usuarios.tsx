@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
+import EditUserModal from "~/components/admin/EditUserModal";
 import { UserType, type User, type UserSearchDto } from "~/types/User";
 import {
 	getAdminUserById,
@@ -49,6 +50,7 @@ export default function AdminUsuariosPage() {
 	const filterGuests = searchParams.get("filterGuests") === "true";
 	const isSearchActive = Boolean(appliedSearchType && searchQuery);
 	const [searchInput, setSearchInput] = useState(searchQuery);
+	const [userToEdit, setUserToEdit] = useState<UserSearchDto | null>(null);
 	const usersQuery = useQuery({
 		queryKey: ["admin-users", pageNumber, pageSize, appliedSearchType, searchQuery, filterGuests],
 		queryFn: async () => {
@@ -279,14 +281,23 @@ export default function AdminUsuariosPage() {
 									<td className="px-5 py-4">{user.telefono}</td>
 									<td className="px-5 py-4">{getUserTypeLabel(user.usertype)}</td>
 									<td className="px-5 py-4">
-										<Link
-											to={`/admin/usuarios/${encodeURIComponent(user.id)}/reservas`}
-											className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
-											target="_blank"
-										>
-											Ver reservas
-											<SquareArrowOutUpRight size={16} />
-										</Link>
+										<div className="flex flex-wrap gap-2">
+											<button
+												type="button"
+												onClick={() => setUserToEdit(user)}
+												className="rounded-md bg-[#385347] px-3 py-1.5 font-semibold text-white transition hover:bg-[#2c4238]"
+											>
+												Editar
+											</button>
+											<Link
+												to={`/admin/usuarios/${encodeURIComponent(user.id)}/detalle`}
+												className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+												target="_blank"
+											>
+												Ver detalles de usuario
+												<SquareArrowOutUpRight size={16} />
+											</Link>
+										</div>
 									</td>
 								</tr>
 							))
@@ -305,6 +316,7 @@ export default function AdminUsuariosPage() {
 					ariaLabel="Paginación de usuarios"
 				/>
 			)}
+			<EditUserModal user={userToEdit} onClose={() => setUserToEdit(null)} />
 		</section>
 	);
 }
