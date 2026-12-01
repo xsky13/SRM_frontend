@@ -5,6 +5,7 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
+	useLocation,
 } from "react-router";
 import {
 	MutationCache,
@@ -96,6 +97,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+	const location = useLocation();
+
+	useEffect(() => {
+		if (location.pathname === "/" && location.hash === "#contacto") {
+			document.getElementById("contacto")?.scrollIntoView({
+				behavior: "smooth",
+			});
+		}
+	}, [location.pathname, location.hash]);
 	return (
 		<>
 			<AppLoadingIndicator />
@@ -108,36 +118,36 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-    const isDev = import.meta.env.DEV;
+	const isDev = import.meta.env.DEV;
 
-    let message = "Oops!";
-    let details = "Ocurrió un error inesperado de nuestro lado.";
-    let stack: string | undefined;
+	let message = "Oops!";
+	let details = "Ocurrió un error inesperado de nuestro lado.";
+	let stack: string | undefined;
 
-    if (isRouteErrorResponse(error)) {
-        message = error.status === 404 ? "404" : "Error";
+	if (isRouteErrorResponse(error)) {
+		message = error.status === 404 ? "404" : "Error";
 
-        details =
-            error.status === 404
-                ? "La página que buscaba no pudo ser encontrada."
-                : isDev
-                    ? error.statusText || details
-                    : details;
-    } else if (isDev && error instanceof Error) {
-        details = error.message;
-        stack = error.stack;
-    }
+		details =
+			error.status === 404
+				? "La página que buscaba no pudo ser encontrada."
+				: isDev
+					? error.statusText || details
+					: details;
+	} else if (isDev && error instanceof Error) {
+		details = error.message;
+		stack = error.stack;
+	}
 
-    return (
-        <main className="pt-16 p-4 container mx-auto">
-            <h1>{message}</h1>
-            <p className="mt-5">{details}</p>
+	return (
+		<main className="pt-16 p-4 container mx-auto">
+			<h1>{message}</h1>
+			<p className="mt-5">{details}</p>
 
-            {stack && (
-                <pre className="w-full p-4 overflow-x-auto">
-                    <code>{stack}</code>
-                </pre>
-            )}
-        </main>
-    );
+			{stack && (
+				<pre className="w-full p-4 overflow-x-auto">
+					<code>{stack}</code>
+				</pre>
+			)}
+		</main>
+	);
 }
