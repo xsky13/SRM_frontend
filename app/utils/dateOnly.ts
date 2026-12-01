@@ -66,6 +66,13 @@ export function isWithin24HoursOfCheckIn(value: string): boolean {
 		Date.now() >= argentinaCheckIn.getTime() - 24 * 60 * 60 * 1000;
 }
 
+export function isBeforeReservationStart(value: string): boolean {
+	const { year, month, day } = getDateParts(value);
+	const argentinaCheckIn = new Date(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T15:00:00-03:00`);
+	return !Number.isNaN(argentinaCheckIn.getTime()) &&
+		Date.now() >= argentinaCheckIn.getTime();
+}
+
 export function differenceInCalendarDays(start: Date, end: Date): number {
 	const startUtc = Date.UTC(
 		start.getFullYear(),

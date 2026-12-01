@@ -28,6 +28,7 @@ import {
 import {
 	differenceInCalendarDays,
 	formatDateOnly,
+	isBeforeReservationStart,
 	isPastDateOnly,
 	isWithin24HoursOfCheckIn,
 	parseDateOnly,
@@ -73,7 +74,7 @@ function formatPaymentDate(value: string) {
 }
 
 function isReservationStartInFuture(value: string) {
-	return !isWithin24HoursOfCheckIn(value);
+	return !isBeforeReservationStart(value);
 }
 
 function formatCurrency(value: number) {
@@ -890,7 +891,7 @@ export default function AdminReservasPage() {
 																			</button>
 																		:
 																		<em className="text-muted-foreground text-xs">
-																			No se pueden cancelar reservas pasadas o que comienzan dentro de 24 horas.
+																			No se pueden cancelar reservas pasadas o que ya estan comenzando.
 																		</em>
 																}
 															</>

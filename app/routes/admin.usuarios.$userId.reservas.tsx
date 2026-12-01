@@ -23,6 +23,7 @@ import {
 	formatDateOnly,
 	isPastDateOnly,
 	isWithin24HoursOfCheckIn,
+	isBeforeReservationStart,
 	parseDateOnly,
 } from "~/utils/dateOnly";
 import { statusColors } from "~/types/pills";
@@ -100,7 +101,7 @@ function getReservationFullPrice(reservation: ReservationDetail) {
 }
 
 function isReservationStartInFuture(value: string) {
-	return !isWithin24HoursOfCheckIn(value);
+	return !isBeforeReservationStart(value);
 }
 
 function getReservationStateLabel(state: ReservationState) {
@@ -489,7 +490,7 @@ export default function AdminUsuarioReservasPage() {
 															</button>
 														)
 													) : (
-														<em className="text-xs text-muted-foreground">No se pueden cancelar reservas pasadas o que comienzan dentro de 24 horas.</em>
+														<em className="text-xs text-muted-foreground">No se pueden cancelar reservas pasadas o que ya estan comenzando.</em>
 													)}
 												</>
 											)}
