@@ -826,16 +826,13 @@ export default function AdminReservasPage() {
 										</td>
 										<td className="px-5 py-4">
 											<div className="flex flex-col items-start gap-2">
-												<span className={statusColors(reservation.state) + " inline-flex whitespace-nowrap rounded-full bg-[#edf2e8] text-[#385347] px-2.5 py-1 text-xs font-semibold"}>
+												<span className={statusColors(reservation.state) + " inline-flex whitespace-nowrap rounded-full  px-2.5 py-1 text-xs font-semibold"}>
 													{getReservationStateLabel(reservation.state)}
 												</span>
 												{reservation.hasConflict && (
-													<p
-														className="max-w-56 break-all text-xs font-semibold text-red-800"
-														role="status"
-													>
-														Conflicto con reserva: {reservation.conflictId ?? "confirmada"}
-													</p>
+													<span className={"bg-red-700 text-white inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"}>
+														Reserva no valida por conflictos
+													</span>
 												)}
 											</div>
 										</td>
