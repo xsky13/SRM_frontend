@@ -73,7 +73,7 @@ export default function Home() {
 						</div>
 					</div>
 
-					<div className="relative min-h-[420px] overflow-hidden bg-[#dde2d4] md:min-h-0">
+					<div className="relative min-h-[420px] max-h-[90vh] overflow-hidden bg-[#dde2d4] md:min-h-0">
 						{featured?.coverImgUrl ? (
 							<img
 								src={resolveImageUrl(featured.coverImgUrl)}
