@@ -228,6 +228,9 @@ export default function AdminReservasPage() {
 	const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
 	const [selectedReservation, setSelectedReservation] = useState<ReservationDetail | null>(null);
 	const [reservationToCancel, setReservationToCancel] = useState<ReservationDetail | null>(null);
+	const [uncancelingReservationIds, setUncancelingReservationIds] = useState<Set<string>>(
+		() => new Set(),
+	);
 	function updateSearchParameters(
 		updates: Record<string, string | number | null | undefined>,
 		replace = false,
@@ -328,6 +331,9 @@ export default function AdminReservasPage() {
 	const uncancelMutation = useMutation({
 		mutationFn: uncancelReservationAdmin,
 		meta: { silent: true },
+		onMutate: (reservationId) => {
+			setUncancelingReservationIds((current) => new Set(current).add(reservationId));
+		},
 		onSuccess: async (updatedReservation) => {
 			const replaceReservation = (
 				page: PagedResponse<ReservationDetail> | undefined,
@@ -368,6 +374,13 @@ export default function AdminReservasPage() {
 				queryClient.invalidateQueries({ queryKey: ["my-reservation-detail"] }),
 			]);
 			toast.error(error instanceof Error ? error.message : "No se pudo descancelar la reserva");
+		},
+		onSettled: (_data, _error, reservationId) => {
+			setUncancelingReservationIds((current) => {
+				const next = new Set(current);
+				next.delete(reservationId);
+				return next;
+			});
 		},
 	});
 	const reservations = reservationsQuery.data?.data ?? [];
@@ -900,7 +913,7 @@ export default function AdminReservasPage() {
 															) : isFutureDateOnly(reservation.checkInDate) ? (
 																<button
 																	type="button"
-																	disabled={uncancelMutation.isPending}
+																	disabled={uncancelingReservationIds.has(reservation.reservationId)}
 																	onClick={() => {
 																		if (confirm("¿Descancelar esta reserva?")) {
 																			uncancelMutation.mutate(reservation.reservationId);
@@ -908,7 +921,9 @@ export default function AdminReservasPage() {
 																	}}
 																	className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
 																>
-																	{uncancelMutation.isPending ? "Descancelando..." : "Descancelar"}
+																	{uncancelingReservationIds.has(reservation.reservationId)
+																		? "Descancelando..."
+																		: "Descancelar"}
 																</button>
 															) : (
 																<em className="text-xs text-muted-foreground">
