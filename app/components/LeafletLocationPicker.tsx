@@ -301,7 +301,8 @@ export default function LeafletLocationPicker({
 			<label className="mb-1.5 block text-sm font-semibold text-[#385347]" htmlFor="location">
 				Dirección
 			</label>
-			<div className="relative">
+			<div className="mb-5">
+				<div className="relative z-[1499]">
 				<input
 					id="location"
 					name="location"
@@ -361,6 +362,7 @@ export default function LeafletLocationPicker({
 					{addressError}
 				</span>
 			)}
+			</div>
 			<MapContainer
 				center={[
 					(initialPosition ?? defaultPosition).latitude,

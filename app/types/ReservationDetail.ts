@@ -51,6 +51,8 @@ export interface ReservationDetail {
   checkOutDate: string;
   apartmentId: string;
   state: ReservationState;
+  hasConflict: boolean;
+  conflictId: string | null;
   updatedAt: string;
   createdAt: string;
   appUserId: string;
@@ -67,6 +69,8 @@ export interface ReservationListingDto {
   apartmentId: string;
   apartmentName: string;
   reservationState: ReservationState;
+  hasConflict?: boolean;
+  conflictId?: string | null;
 
   isDeleted?: boolean;
 }

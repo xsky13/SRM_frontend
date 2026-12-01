@@ -186,6 +186,7 @@ export default function ReservaPage() {
 		enabled: Boolean(id),
 		retry: 2,
 		retryDelay: (attempt) => (attempt + 1) * 500,
+		refetchInterval: 30_000,
 	});
 	const cancelMutation = useMutation({
 		mutationFn: cancelReservation,
@@ -209,6 +210,12 @@ export default function ReservaPage() {
 
 	const reservation = reservationQuery.data;
 	const refetchReservation = reservationQuery.refetch;
+	useEffect(() => {
+		if (!reservation?.hasConflict) return;
+		setIsCancelDialogOpen(false);
+		setShowCardForm(false);
+		setPaymentError(null);
+	}, [reservation?.hasConflict]);
 
 	const handlePaymentSubmit = useCallback(
 		async (
@@ -344,9 +351,13 @@ export default function ReservaPage() {
 		0,
 	);
 	const remaining = Math.max(0, total - paidAmount);
-	const canPayDeposit = reservationState === ReservationState.NotConfirmed;
-	const canPayFull = reservationState === ReservationState.NotConfirmed;
-	const canPayRest = reservationState === ReservationState.ConfirmedPaymentIncomplete;
+	const canPayDeposit =
+		!reservation.hasConflict && reservationState === ReservationState.NotConfirmed;
+	const canPayFull =
+		!reservation.hasConflict && reservationState === ReservationState.NotConfirmed;
+	const canPayRest =
+		!reservation.hasConflict &&
+		reservationState === ReservationState.ConfirmedPaymentIncomplete;
 	const showCompleteInfoOnly =
 		reservationState === ReservationState.ConfirmedPaymentComplete;
 
@@ -498,11 +509,19 @@ export default function ReservaPage() {
 					</div>
 				</div>
 
-				{reservationState === ReservationState.NotConfirmed && (
-					<p className="mt-4 border-l-2 border-[#de8061] bg-[#f1ece2] px-4 py-3 text-sm leading-6 text-[#59645d]">
-						La reserva se confirma al completar el pago. Hasta entonces, las fechas podrían ser reservadas por otra persona.
+				{reservation.hasConflict ? (
+					<p
+						className="mt-4 border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800"
+						role="status"
+					>
+						Las fechas seleccionadas ya no se encuentran disponibles, debido a que otro usuario confirmó una reserva durante ese período.
+						{/* No podés realizar acciones en esta reserva porque otra persona confirmó fechas que se superponen con las tuyas antes que vos. Contactá al administrador si necesitás ayuda. */}
 					</p>
-				)}
+				) : reservationState === ReservationState.NotConfirmed ? (
+					<p className="mt-4 border-l-2 border-[#de8061] bg-[#f1ece2] px-4 py-3 text-sm leading-6 text-[#59645d]">
+						La reserva se confirma al completar el pago. Hasta entonces, las fechas podrían ser reservadas y confirmadas por otra persona.
+					</p>
+				) : null}
 
 				{showCompleteInfoOnly ? (
 					<div className="mt-6 grid gap-4 rounded-sm border border-[#d7ded1] bg-[#edf2e8] p-5 sm:grid-cols-3">
@@ -571,7 +590,8 @@ export default function ReservaPage() {
 					</p>
 				)}
 				<div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-[#dddacf] pt-5">
-					{reservation.state !== ReservationState.Cancelled &&
+					{!reservation.hasConflict &&
+						reservation.state !== ReservationState.Cancelled &&
 						!isWithin24HoursOfCheckIn(reservation.checkInDate) && (
 							<Link
 								type="button"
@@ -654,10 +674,14 @@ export default function ReservaPage() {
 					)}
 				</section>
 				<ConfirmReservationCancellationModal
-					isOpen={isCancelDialogOpen}
+					isOpen={isCancelDialogOpen && !reservation.hasConflict}
 					isPending={cancelMutation.isPending}
 					onClose={() => setIsCancelDialogOpen(false)}
-					onConfirm={() => { if (confirm("Cancelar reserva?")) cancelMutation.mutate(activeReservation.reservationId) }}
+					onConfirm={() => {
+						if (!reservation.hasConflict && confirm("Cancelar reserva?")) {
+							cancelMutation.mutate(activeReservation.reservationId);
+						}
+					}}
 				/>
 			</section>
 

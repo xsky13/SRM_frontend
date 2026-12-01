@@ -258,9 +258,17 @@ export default function MisReservasPage() {
 								</div>
 
 								<div className="flex flex-col items-start gap-2 md:items-end">
-									<span className={statusColors(reserva.reservationState) + " rounded-full  px-2.5 py-1 text-xs font-semibold "}>
-										{getReservationStateLabel(reserva.reservationState)}
-									</span>
+									<div className="sm:flex gap-2">
+										{
+											reserva.hasConflict &&
+											<span className={"bg-red-700 text-white rounded-full mb-2 sm:mb-0 block px-2.5 py-1 text-xs font-semibold "}>
+												Otro usuario confirmó una reserva para estas fechas
+											</span>
+										}
+										<span className={statusColors(reserva.reservationState) + " rounded-full  px-2.5 py-1 text-xs font-semibold "}>
+											{getReservationStateLabel(reserva.reservationState)}
+										</span>
+									</div>
 									<Link
 										type="button"
 										to={`/reservas/${reserva.id}`}
@@ -268,27 +276,8 @@ export default function MisReservasPage() {
 									>
 										Ver detalle
 									</Link>
-									{/*<p className="text-sm text-[#68716a]">
-                      Total:{" "}
-                      {formatPrice(reserva.totalPrice ?? reserva.fullAmount)}
-                    </p>*/}
 								</div>
 							</div>
-
-							{/*<div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#ece7df] pt-4">
-                  <div className="text-sm text-[#68716a]">
-                    <p>Seña: {formatPrice(reserva.depositAmount)}</p>
-                    <p>Pago completo: {formatPrice(reserva.fullAmount)}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/reservas/${reserva.id}`)}
-                    className="ui-button ui-button-sm"
-                  >
-                    Ver detalle
-                  </button>
-                </div>*/}
 						</article>
 					))}
 

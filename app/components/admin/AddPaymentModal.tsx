@@ -27,6 +27,9 @@ export default function AddPaymentModal({
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["admin-reservations"] }),
 				queryClient.invalidateQueries({ queryKey: ["admin-reservation-search"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["reservation-detail"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservation-detail"] }),
 			]);
 			toast.success("Pago registrado correctamente");
 			setAmount("");

@@ -166,6 +166,9 @@ export default function AdminUsuarioReservasPage() {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["admin-reservations"] }),
 				queryClient.invalidateQueries({ queryKey: ["admin-reservation-search"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["reservation-detail"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservation-detail"] }),
 			]);
 			toast.success("Reserva cancelada correctamente");
 		},
@@ -423,9 +426,19 @@ export default function AdminUsuarioReservasPage() {
 										</div>
 									</td>
 									<td className="px-5 py-4">
-										<span className={`${statusColors(reservation.state)} inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold`}>
-											{getReservationStateLabel(reservation.state)}
-										</span>
+										<div className="flex flex-col items-start gap-2">
+											<span className={`${statusColors(reservation.state)} inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold`}>
+												{getReservationStateLabel(reservation.state)}
+											</span>
+											{reservation.hasConflict && (
+												<p
+													className="max-w-56 break-all text-xs font-semibold text-red-800"
+													role="status"
+												>
+													Conflicto con reserva: {reservation.conflictId ?? "confirmada"}
+												</p>
+											)}
+										</div>
 									</td>
 									<td className="px-5 py-4">
 										<div className="flex min-w-40 flex-wrap gap-2">

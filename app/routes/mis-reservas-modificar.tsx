@@ -61,7 +61,9 @@ export default function MisReservasModificarPage() {
 		queryFn: async () => (await api.get(`/api/reservation/${id}`)).data,
 		enabled: Boolean(authQuery.data) && Boolean(id),
 		meta: { silent: true },
+		refetchInterval: 30_000,
 	});
+	const reservationApartmentId = reservaQuery.data?.apartmentId;
 
 	const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 	const [rangeStart, setRangeStart] = useState<Date | undefined>();
@@ -98,11 +100,15 @@ export default function MisReservasModificarPage() {
 		if (reservationMonth.getTime() === nextMonth.getTime()) {
 			setMonth(nextMonth);
 		}
-	}, [reservaQuery.data]);
+	}, [
+		reservaQuery.data?.reservationId,
+		reservaQuery.data?.checkInDate,
+		reservaQuery.data?.checkOutDate,
+	]);
 
 	useEffect(() => {
 		if (!reservaQuery.data) return;
-		if (!reservaQuery.data.apartmentId) {
+		if (!reservationApartmentId) {
 			setIsLoadingAvailability(false);
 			setAvailabilityError("No se pudo verificar la disponibilidad de la propiedad.");
 			return;
@@ -112,7 +118,7 @@ export default function MisReservasModificarPage() {
 		setIsLoadingAvailability(true);
 		setAvailabilityError(null);
 
-		api.get(`/api/reservation/apartment/${reservaQuery.data.apartmentId}`)
+		api.get(`/api/reservation/apartment/${reservationApartmentId}`)
 			.then((response) => {
 				const list = Array.isArray(response.data) ? response.data : response.data?.reservations;
 				if (!Array.isArray(list)) {
@@ -135,7 +141,7 @@ export default function MisReservasModificarPage() {
 		return () => {
 			isCancelled = true;
 		};
-	}, [reservaQuery.data, id]);
+	}, [reservationApartmentId, id]);
 
 	const selectedDays = rangeStart && rangeEnd
 		? Math.abs(differenceInCalendarDays(rangeStart, rangeEnd))
@@ -377,6 +383,27 @@ export default function MisReservasModificarPage() {
 
 	if (!reservaQuery.data) {
 		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">Reserva no encontrada.</main>;
+	}
+
+	if (reservaQuery.data.hasConflict) {
+		return (
+			<main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">
+				<Link
+					to={`/reservas/${reservaQuery.data.reservationId}`}
+					className="pb-4 flex gap-1 items-center text-primary font-medium"
+				>
+					<ChevronLeft />
+					Volver
+				</Link>
+				<p
+					className="mt-4 max-w-2xl border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800"
+					role="status"
+				>
+					Las fechas seleccionadas ya no se encuentran disponibles, debido a que otro usuario confirmó una reserva durante ese período.
+					{/* No podés realizar acciones en esta reserva porque otra persona confirmó fechas que se superponen con las tuyas antes que vos. Contactá al administrador si necesitás ayuda. */}
+				</p>
+			</main>
+		);
 	}
 
 	if (reservaQuery.data.state == ReservationState.Cancelled)
