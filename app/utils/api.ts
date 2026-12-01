@@ -346,6 +346,13 @@ export async function cancelReservationAdmin(id: string): Promise<Reserva> {
     return data;
 }
 
+export async function uncancelReservationAdmin(id: string): Promise<ReservationDetail> {
+    const { data } = await api.post<ReservationDetail>(
+        `/api/reservation/uncancel/${encodeURIComponent(id)}`,
+    );
+    return data;
+}
+
 export async function cancelReservation(id: string): Promise<void> {
     await api.post(`/api/reservation/cancel/${encodeURIComponent(id)}`);
 }

@@ -59,6 +59,10 @@ export function isPastDateOnly(value: string): boolean {
 	return value.slice(0, 10) < argentinaTodayDateOnly();
 }
 
+export function isFutureDateOnly(value: string): boolean {
+	return value.slice(0, 10) > argentinaTodayDateOnly();
+}
+
 export function isWithin24HoursOfCheckIn(value: string): boolean {
 	const { year, month, day } = getDateParts(value);
 	const argentinaCheckIn = new Date(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T15:00:00-03:00`);

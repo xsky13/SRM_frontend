@@ -4,7 +4,12 @@ import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
 import { ReservationState } from "~/types/Reserva";
-import { PaymentStatus, type PaymentDto, type ReservationDetail } from "~/types/ReservationDetail";
+import {
+	PaymentStatus,
+	type PagedResponse,
+	type PaymentDto,
+	type ReservationDetail,
+} from "~/types/ReservationDetail";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import AddPaymentModal from "~/components/admin/AddPaymentModal";
@@ -17,10 +22,12 @@ import {
 	getAdminReservationsByUser,
 	getAdminUserById,
 	resolveImageUrl,
+	uncancelReservationAdmin,
 } from "~/utils/api";
 import {
 	differenceInCalendarDays,
 	formatDateOnly,
+	isFutureDateOnly,
 	isPastDateOnly,
 	isWithin24HoursOfCheckIn,
 	isBeforeReservationStart,
@@ -177,6 +184,51 @@ export default function AdminUsuarioReservasPage() {
 		},
 		onError: (error) => {
 			toast.error(error instanceof Error ? error.message : "No se pudo cancelar la reserva");
+		},
+	});
+	const uncancelMutation = useMutation({
+		mutationFn: uncancelReservationAdmin,
+		meta: { silent: true },
+		onSuccess: async (updatedReservation) => {
+			const replaceReservation = (
+				page: PagedResponse<ReservationDetail> | undefined,
+			) => page
+				? {
+					...page,
+					data: page.data.map((reservation) =>
+						reservation.reservationId === updatedReservation.reservationId
+							? updatedReservation
+							: reservation,
+					),
+				}
+				: page;
+
+			queryClient.setQueriesData<PagedResponse<ReservationDetail>>(
+				{ queryKey: ["admin-reservations"] },
+				replaceReservation,
+			);
+			queryClient.setQueriesData<PagedResponse<ReservationDetail>>(
+				{ queryKey: ["admin-reservation-search"] },
+				replaceReservation,
+			);
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["admin-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["admin-reservation-search"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["reservation-detail"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservation-detail"] }),
+			]);
+			toast.success("Reserva descancelada correctamente");
+		},
+		onError: async (error) => {
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ["admin-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["admin-reservation-search"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservations"] }),
+				queryClient.invalidateQueries({ queryKey: ["reservation-detail"] }),
+				queryClient.invalidateQueries({ queryKey: ["my-reservation-detail"] }),
+			]);
+			toast.error(error instanceof Error ? error.message : "No se pudo descancelar la reserva");
 		},
 	});
 	const user = userQuery.data;
@@ -451,6 +503,30 @@ export default function AdminUsuarioReservasPage() {
 										<div className="flex min-w-40 flex-wrap gap-2">
 											{reservation.apartment?.isDeleted || reservation.appUser?.isDeleted ? (
 												<em className="text-xs text-muted-foreground">El departamento o el usuario asociado fue eliminado. No puede modificar esta reserva.</em>
+											) : reservation.state === ReservationState.Cancelled ? (
+												reservation.hasConflict ? (
+													<em className="text-xs text-muted-foreground" role="status">
+														No se puede descancelar: las fechas se superponen con una reserva confirmada
+														{reservation.conflictId ? ` (${reservation.conflictId})` : ""}.
+													</em>
+												) : isFutureDateOnly(reservation.checkInDate) ? (
+													<button
+														type="button"
+														disabled={uncancelMutation.isPending}
+														onClick={() => {
+															if (window.confirm("¿Descancelar esta reserva?")) {
+																uncancelMutation.mutate(reservation.reservationId);
+															}
+														}}
+														className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
+													>
+														{uncancelMutation.isPending ? "Descancelando..." : "Descancelar"}
+													</button>
+												) : (
+													<em className="text-xs text-muted-foreground">
+														No se puede descancelar una reserva cuya fecha de ingreso ya comenzó.
+													</em>
+												)
 											) : isPastDateOnly(reservation.checkOutDate) ? (
 												<em className="text-xs text-muted-foreground">Esta reserva ya terminó. No puede modificarla.</em>
 											) : (
@@ -458,15 +534,12 @@ export default function AdminUsuarioReservasPage() {
 													{
 														reservation.hasConflict ? (
 															<em className="text-xs text-muted-foreground">No se pueden agregar pagos a reservas con conflictos de fecha.</em>
-														) : reservation.state === ReservationState.Cancelled ||
-															reservation.state === ReservationState.ConfirmedPaymentComplete ||
+														) : reservation.state === ReservationState.ConfirmedPaymentComplete ||
 															reservation.state === ReservationState.PaymentPending ? (
 															<em className="text-xs text-muted-foreground">
-																{reservation.state === ReservationState.Cancelled
-																	? "Esta reserva está cancelada. No puede agregar pagos."
-																	: reservation.state === ReservationState.PaymentPending
-																		? "Esta reserva tiene un pago pendiente. No puede agregar pagos."
-																		: "Esta reserva tiene sus pagos completos. No puede agregar pagos."}
+																{reservation.state === ReservationState.PaymentPending
+																	? "Esta reserva tiene un pago pendiente. No puede agregar pagos."
+																	: "Esta reserva tiene sus pagos completos. No puede agregar pagos."}
 															</em>
 														) : (
 															<button
@@ -478,9 +551,6 @@ export default function AdminUsuarioReservasPage() {
 															</button>
 														)}
 													{isReservationStartInFuture(reservation.checkInDate) ? (
-														reservation.state === ReservationState.Cancelled ? (
-															<em className="text-xs text-muted-foreground">Esta reserva ya está cancelada.</em>
-														) : (
 															<button
 																type="button"
 																onClick={() => setReservationToCancel(reservation)}
@@ -488,7 +558,6 @@ export default function AdminUsuarioReservasPage() {
 															>
 																Cancelar
 															</button>
-														)
 													) : (
 														<em className="text-xs text-muted-foreground">No se pueden cancelar reservas pasadas o que ya estan comenzando.</em>
 													)}
