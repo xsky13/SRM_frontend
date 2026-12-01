@@ -43,6 +43,31 @@ function parseNominatimResult(value: unknown): NominatimResult | undefined {
 	};
 }
 
+function getAddressPart(address: Record<string, unknown>, ...keys: string[]): string | undefined {
+	for (const key of keys) {
+		const value = address[key];
+		if (typeof value === "string" && value.trim()) return value.trim();
+	}
+
+	return undefined;
+}
+
+function formatNominatimAddress(address: unknown, fallback: string): string {
+	if (!isRecord(address)) return fallback;
+
+	const street = getAddressPart(address, "road", "street", "pedestrian", "residential");
+	const houseNumber = getAddressPart(address, "house_number");
+	const town = getAddressPart(address, "city", "town", "village", "municipality");
+	const province = getAddressPart(address, "province", "state");
+	const country = getAddressPart(address, "country");
+	const streetAddress = [street, houseNumber].filter(Boolean).join(" ");
+	const townAndProvince = [town, province].filter(Boolean).join(" - ");
+	const location = [townAndProvince || province || town, country].filter(Boolean).join(", ");
+	const formattedAddress = [streetAddress, location].filter(Boolean).join(", ");
+
+	return formattedAddress || fallback;
+}
+
 function MapClickHandler({
 	onClick,
 }: {
@@ -152,6 +177,7 @@ export default function LeafletLocationPicker({
 					q: query,
 					format: "json",
 					limit: "5",
+					addressdetails: "1",
 					"accept-language": "es",
 				});
 				const response = await fetch(
@@ -167,7 +193,7 @@ export default function LeafletLocationPicker({
 						const result = parseNominatimResult(item);
 						if (!result || !isRecord(item)) return [];
 						return [{
-							display_name: result.address,
+							display_name: formatNominatimAddress(item.address, result.address),
 							lat: String(item.lat),
 							lon: String(item.lon),
 						}];
@@ -231,6 +257,7 @@ export default function LeafletLocationPicker({
 			lat: String(coordinates.latitude),
 			lon: String(coordinates.longitude),
 			format: "json",
+			addressdetails: "1",
 			"accept-language": "es",
 		});
 
@@ -256,11 +283,15 @@ export default function LeafletLocationPicker({
 					return;
 				}
 
+				const formattedAddress = formatNominatimAddress(
+					isRecord(data) ? data.address : undefined,
+					result.address,
+				);
 				setGeocodingError(null);
-				if (result.address !== locationRef.current) {
+				if (formattedAddress !== locationRef.current) {
 					skipNextSearchRef.current = true;
-					locationRef.current = result.address;
-					callbacksRef.current.onAddressChange(result.address);
+					locationRef.current = formattedAddress;
+					callbacksRef.current.onAddressChange(formattedAddress);
 				}
 			})
 			.catch(() => {
@@ -298,70 +329,72 @@ export default function LeafletLocationPicker({
 
 	return (
 		<div ref={pickerRef}>
-			<label className="mb-1.5 block text-sm font-semibold text-[#385347]" htmlFor="location">
-				Dirección
-			</label>
+			<div className="mb-1.5 block">
+				<label className="text-sm mb-0.6 font-semibold text-[#385347]" htmlFor="location">
+					Ingresá una dirección y elegí una opción del listado
+				</label>
+				<p className="text-xs text-muted-foreground">Formato: calle numero, ciudad - provincia, pais</p>
+			</div>
 			<div className="mb-5">
 				<div className="relative z-[1499]">
-				<input
-					id="location"
-					name="location"
-					type="text"
-					value={location}
-					onChange={(event) => {
-						locationRef.current = event.target.value;
-						setIsSuggestionsOpen(true);
-						onAddressChange(event.target.value);
-					}}
-					aria-invalid={Boolean(addressError)}
-					aria-describedby={addressError ? "location-error" : undefined}
-					aria-expanded={isSuggestionsOpen}
-					aria-controls="location-suggestions"
-					autoComplete="off"
-					className={`w-full rounded-md border bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68] ${
-						addressError ? "border-[#b74f3d] focus:border-[#b74f3d]" : "border-[#e5e7eb]"
-					}`}
-				/>
-				{isSuggestionsOpen && (suggestions.length > 0 || searchStatus !== "idle") && (
-					<ul
-						id="location-suggestions"
-						aria-label="Sugerencias de dirección"
-						className="absolute inset-x-0 top-full z-[1000] mt-1 max-h-60 overflow-y-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] py-1 shadow-lg"
-					>
-						{searchStatus === "loading" && (
-							<li className="px-3 py-2 text-sm text-[#68716a]" role="status">
-								Buscando...
-							</li>
-						)}
-						{suggestions.map((suggestion) => (
-							<li key={`${suggestion.lat},${suggestion.lon},${suggestion.display_name}`}>
-								<button
-									type="button"
-									onClick={() => selectSuggestion(suggestion)}
-									className="w-full px-3 py-2 text-left text-sm text-[#202722] hover:bg-[#edf2e8] focus:bg-[#edf2e8] focus:outline-none"
-								>
-									{suggestion.display_name}
-								</button>
-							</li>
-						))}
-						{searchStatus === "empty" && (
-							<li className="px-3 py-2 text-sm text-[#68716a]">
-								No se encontraron resultados
-							</li>
-						)}
-						{searchStatus === "error" && (
-							<li className="px-3 py-2 text-sm text-[#b74f3d]" role="alert">
-								No se pudieron cargar las sugerencias.
-							</li>
-						)}
-					</ul>
+					<input
+						id="location"
+						name="location"
+						type="text"
+						value={location}
+						onChange={(event) => {
+							locationRef.current = event.target.value;
+							setIsSuggestionsOpen(true);
+							onAddressChange(event.target.value);
+						}}
+						aria-invalid={Boolean(addressError)}
+						aria-describedby={addressError ? "location-error" : undefined}
+						aria-expanded={isSuggestionsOpen}
+						aria-controls="location-suggestions"
+						autoComplete="off"
+						className={`w-full rounded-md border bg-[#fffdf9] px-3 py-2.5 text-[#202722] outline-none transition focus:border-[#e28b68] ${addressError ? "border-[#b74f3d] focus:border-[#b74f3d]" : "border-[#e5e7eb]"
+							}`}
+					/>
+					{isSuggestionsOpen && (suggestions.length > 0 || searchStatus !== "idle") && (
+						<ul
+							id="location-suggestions"
+							aria-label="Sugerencias de dirección"
+							className="absolute inset-x-0 top-full z-[1000] mt-1 max-h-60 overflow-y-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] py-1 shadow-lg"
+						>
+							{searchStatus === "loading" && (
+								<li className="px-3 py-2 text-sm text-[#68716a]" role="status">
+									Buscando...
+								</li>
+							)}
+							{suggestions.map((suggestion) => (
+								<li key={`${suggestion.lat},${suggestion.lon},${suggestion.display_name}`}>
+									<button
+										type="button"
+										onClick={() => selectSuggestion(suggestion)}
+										className="w-full px-3 py-2 text-left text-sm text-[#202722] hover:bg-[#edf2e8] focus:bg-[#edf2e8] focus:outline-none"
+									>
+										{suggestion.display_name}
+									</button>
+								</li>
+							))}
+							{searchStatus === "empty" && (
+								<li className="px-3 py-2 text-sm text-[#68716a]">
+									No se encontraron resultados
+								</li>
+							)}
+							{searchStatus === "error" && (
+								<li className="px-3 py-2 text-sm text-[#b74f3d]" role="alert">
+									No se pudieron cargar las sugerencias.
+								</li>
+							)}
+						</ul>
+					)}
+				</div>
+				{addressError && (
+					<span id="location-error" className="mt-1 block text-xs text-[#b74f3d]">
+						{addressError}
+					</span>
 				)}
-			</div>
-			{addressError && (
-				<span id="location-error" className="mt-1 block text-xs text-[#b74f3d]">
-					{addressError}
-				</span>
-			)}
 			</div>
 			<MapContainer
 				center={[
