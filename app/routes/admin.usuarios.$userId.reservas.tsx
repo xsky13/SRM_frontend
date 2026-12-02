@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
 import { ReservationState } from "~/types/Reserva";
@@ -50,6 +50,16 @@ const RESERVATION_STATE_FILTERS = [
 
 type ReservationDateFilter = "all" | "past" | "future";
 type ReservationStateFilter = "all" | (typeof RESERVATION_STATE_FILTERS)[number];
+
+function isReservationDateFilter(value: string | null): value is ReservationDateFilter {
+	return value === "all" || value === "past" || value === "future";
+}
+
+function getReservationStateFilter(value: string | null): ReservationStateFilter {
+	if (value === null) return "all";
+	const state = Number(value);
+	return RESERVATION_STATE_FILTERS.find((validState) => validState === state) ?? "all";
+}
 
 function formatDate(value: string) {
 	return formatDateOnly(value, {
@@ -118,12 +128,20 @@ function getReservationStateLabel(state: ReservationState) {
 export default function AdminUsuarioReservasPage() {
 	const { userId } = useParams();
 	const queryClient = useQueryClient();
-	const [pageNumber, setPageNumber] = useState(1);
-	const [pageSize, setPageSize] = useState(10);
-	const [dateFilter, setDateFilter] = useState<ReservationDateFilter>("all");
-	const [stateFilter, setStateFilter] = useState<ReservationStateFilter>("all");
-	const [includeDeleted, setIncludeDeleted] = useState(false);
-	const [apartmentFilter, setApartmentFilter] = useState<{ id: string; label: string } | null>(null);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const pageParam = Number(searchParams.get("page"));
+	const pageNumber = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1;
+	const pageSizeParam = Number(searchParams.get("pageSize"));
+	const pageSize = RESERVATION_PAGE_SIZE_OPTIONS.includes(pageSizeParam) ? pageSizeParam : 10;
+	const dateFilterParam = searchParams.get("dateFilter");
+	const dateFilter = isReservationDateFilter(dateFilterParam) ? dateFilterParam : "all";
+	const stateFilter = getReservationStateFilter(searchParams.get("state"));
+	const includeDeleted = searchParams.get("includeDeleted") === "true";
+	const apartmentId = searchParams.get("apartmentId");
+	const apartmentLabel = searchParams.get("apartmentLabel");
+	const apartmentFilter = apartmentId
+		? { id: apartmentId, label: apartmentLabel || apartmentId }
+		: null;
 	const [isApartmentPickerOpen, setIsApartmentPickerOpen] = useState(false);
 	const [selectedReservation, setSelectedReservation] = useState<ReservationDetail | null>(null);
 	const [reservationToCancel, setReservationToCancel] = useState<ReservationDetail | null>(null);
@@ -131,6 +149,26 @@ export default function AdminUsuarioReservasPage() {
 		() => new Set(),
 	);
 	const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
+	function updateSearchParameters(
+		updates: Record<string, string | number | null | undefined>,
+		replace = false,
+	) {
+		setSearchParams(
+			(current) => {
+				const next = new URLSearchParams(current);
+				for (const [key, value] of Object.entries(updates)) {
+					if (value == null) {
+						next.delete(key);
+					} else {
+						next.set(key, String(value));
+					}
+				}
+				return next;
+			},
+			{ replace },
+		);
+	}
+
 	const userQuery = useQuery({
 		queryKey: ["admin-user", userId],
 		queryFn: () => {
@@ -289,8 +327,10 @@ export default function AdminUsuarioReservasPage() {
 					<select
 						value={pageSize}
 						onChange={(event) => {
-							setPageSize(Number(event.target.value));
-							setPageNumber(1);
+							updateSearchParameters({
+								page: 1,
+								pageSize: event.target.value,
+							});
 						}}
 						className="rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-3 py-2 text-[#202722]"
 					>
@@ -314,8 +354,11 @@ export default function AdminUsuarioReservasPage() {
 					<button
 						type="button"
 						onClick={() => {
-							setApartmentFilter(null);
-							setPageNumber(1);
+							updateSearchParameters({
+								page: 1,
+								apartmentId: null,
+								apartmentLabel: null,
+							});
 						}}
 						className="rounded-md border border-[#d8d5ca] px-3 py-2 text-sm font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
 					>
@@ -339,8 +382,10 @@ export default function AdminUsuarioReservasPage() {
 								value={value}
 								checked={dateFilter === value}
 								onChange={() => {
-									setDateFilter(value);
-									setPageNumber(1);
+									updateSearchParameters({
+										page: 1,
+										dateFilter: value === "all" ? null : value,
+									});
 								}}
 								className="accent-[#385347]"
 							/>
@@ -360,8 +405,10 @@ export default function AdminUsuarioReservasPage() {
 							value="all"
 							checked={stateFilter === "all"}
 							onChange={() => {
-								setStateFilter("all");
-								setPageNumber(1);
+								updateSearchParameters({
+									page: 1,
+									state: null,
+								});
 							}}
 							className="accent-[#385347]"
 						/>
@@ -375,8 +422,10 @@ export default function AdminUsuarioReservasPage() {
 								value={state}
 								checked={stateFilter === state}
 								onChange={() => {
-									setStateFilter(state);
-									setPageNumber(1);
+									updateSearchParameters({
+										page: 1,
+										state,
+									});
 								}}
 								className="accent-[#385347]"
 							/>
@@ -391,8 +440,10 @@ export default function AdminUsuarioReservasPage() {
 					type="checkbox"
 					checked={includeDeleted}
 					onChange={(event) => {
-						setIncludeDeleted(event.target.checked);
-						setPageNumber(1);
+						updateSearchParameters({
+							page: 1,
+							includeDeleted: event.target.checked ? "true" : null,
+						});
 					}}
 					className="accent-[#385347]"
 				/>
@@ -592,7 +643,7 @@ export default function AdminUsuarioReservasPage() {
 					currentPage={pageNumber}
 					totalPages={reservationsPage.totalPages}
 					summary={`Página ${reservationsPage.pageNumber} de ${reservationsPage.totalPages} · ${reservationsPage.totalRecords} reservas`}
-					onPageChange={setPageNumber}
+					onPageChange={(page) => updateSearchParameters({ page })}
 					isDisabled={reservationsQuery.isFetching}
 					ariaLabel={`Paginación de reservas de ${user.name}`}
 				/>
@@ -621,8 +672,11 @@ export default function AdminUsuarioReservasPage() {
 				type="apartment"
 				onClose={() => setIsApartmentPickerOpen(false)}
 				onSelect={(id, label) => {
-					setApartmentFilter({ id, label });
-					setPageNumber(1);
+					updateSearchParameters({
+						page: 1,
+						apartmentId: id,
+						apartmentLabel: label,
+					});
 					setIsApartmentPickerOpen(false);
 				}}
 			/>
