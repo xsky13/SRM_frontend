@@ -1,10 +1,11 @@
 import type { Route } from "./+types/home";
 import TarjetaDepartamento from "~/components/DepartamentoCard";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import api, { resolveImageUrl } from "~/utils/api";
 import type { Departamento } from "~/models/Departamento";
 import LoadingState from "~/components/LoadingState";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 
 export function meta({}: Route.MetaArgs) {
 	return [
@@ -14,18 +15,57 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+	const [featuredIndex, setFeaturedIndex] = useState(0);
+	const [isSliding, setIsSliding] = useState(false);
+	const isSlidingRef = useRef(false);
+	const slidingTimeoutRef = useRef<number | null>(null);
 	const query = useQuery<Departamento[]>({
 		queryKey: ["apartments"],
 		queryFn: async () =>
 			await api.get("/api/apartment").then((res) => res.data),
 	});
 
-	if (query.isPending) return <LoadingState label="Cargando departamentos..." />;
-
 	const apartments = query.data ?? [];
-	const featured = apartments[0];
+	const activeFeaturedIndex = apartments.length
+		? featuredIndex % apartments.length
+		: 0;
+	const featured = apartments[activeFeaturedIndex];
 	const isSingleApartment = apartments.length === 1;
 	const isListing = apartments.length > 1;
+
+	const navigateFeatured = (direction: -1 | 1) => {
+		if (isSlidingRef.current) return;
+
+		isSlidingRef.current = true;
+		setIsSliding(true);
+		setFeaturedIndex((current) =>
+			(current + direction + apartments.length) % apartments.length
+		);
+		slidingTimeoutRef.current = window.setTimeout(() => {
+			isSlidingRef.current = false;
+			setIsSliding(false);
+		}, 700);
+	};
+
+	useEffect(() => {
+		return () => {
+			if (slidingTimeoutRef.current !== null) {
+				window.clearTimeout(slidingTimeoutRef.current);
+			}
+		};
+	}, []);
+
+	useEffect(() => {
+		if (apartments.length < 2) return;
+
+		const interval = window.setInterval(() => {
+			setFeaturedIndex((current) => (current + 1) % apartments.length);
+		}, 7000);
+
+		return () => window.clearInterval(interval);
+	}, [apartments.length]);
+
+	if (query.isPending) return <LoadingState label="Cargando departamentos..." />;
 
 	return (
 		<main className="min-h-screen bg-[#f7f5ef] font-sans text-[#202722]">
@@ -74,31 +114,65 @@ export default function Home() {
 					</div>
 
 					<div className="relative min-h-[420px] max-h-[90vh] overflow-hidden bg-[#dde2d4] md:min-h-0">
-						{featured?.coverImgUrl ? (
-							<img
-								src={resolveImageUrl(featured.coverImgUrl)}
-								alt={`Interior de ${featured.name}`}
-								className="h-full w-full object-cover"
-							/>
-						) : (
-							<div className="absolute inset-0 bg-[linear-gradient(135deg,#d9dfcf,#cbd5c2_55%,#edc4aa)]" />
-						)}
+						<div className="absolute inset-0 bg-[linear-gradient(135deg,#d9dfcf,#cbd5c2_55%,#edc4aa)]" />
+						{apartments.map((apartment, index) => (
+							apartment.coverImgUrl && (
+								<img
+									key={apartment.id}
+									src={resolveImageUrl(apartment.coverImgUrl)}
+									alt={`Interior de ${apartment.name}`}
+									aria-hidden={index !== activeFeaturedIndex}
+									className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
+										index === activeFeaturedIndex ? "opacity-100" : "opacity-0"
+									}`}
+								/>
+							)
+						))}
 						<div className="absolute inset-0 bg-gradient-to-t from-[#1d2c25]/35 via-transparent to-transparent" />
-						{featured && (
+						{isListing && (
+							<div className="absolute right-5 top-5 z-20 flex gap-2 md:right-8 md:top-8">
+								<button
+									type="button"
+									aria-label="Departamento destacado anterior"
+									onClick={() => navigateFeatured(-1)}
+									disabled={isSliding}
+									className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#fffdf8]/95 text-[#2f493d] shadow-sm transition hover:bg-white"
+								>
+									<ArrowLeft size={18} />
+								</button>
+								<button
+									type="button"
+									aria-label="Siguiente departamento destacado"
+									onClick={() => navigateFeatured(1)}
+									disabled={isSliding}
+									className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#fffdf8]/95 text-[#2f493d] shadow-sm transition hover:bg-white"
+								>
+									<ArrowRight size={18} />
+								</button>
+							</div>
+						)}
+						{apartments.map((apartment, index) => (
 							<a
-								href={`/departamento/${featured.id}`}
-								className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 rounded-sm bg-[#fffdf8]/95 p-5 text-[#2f493d] backdrop-blur-sm md:bottom-8 md:left-8 md:right-8"
+								key={apartment.id}
+								href={`/departamento/${apartment.id}`}
+								aria-hidden={index !== activeFeaturedIndex}
+								tabIndex={index === activeFeaturedIndex ? 0 : -1}
+								className={`absolute bottom-5 left-5 right-5 z-10 flex items-end justify-between gap-4 rounded-sm bg-[#fffdf8]/95 p-5 text-[#2f493d] backdrop-blur-sm transition-opacity duration-500 ease-in-out md:bottom-8 md:left-8 md:right-8 ${
+									index === activeFeaturedIndex
+										? "opacity-100"
+										: "pointer-events-none opacity-0"
+								}`}
 							>
 								<div>
-									<p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7d837d]">Destacado</p>
-									<p className="font-serif text-2xl">{featured.name}</p>
+									{/* <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7d837d]">Destacado</p> */}
+									<p className="font-serif text-2xl">{apartment.name}</p>
 									<p className="mt-1 flex items-center gap-1 text-xs text-[#68716a]">
-										<MapPin size={13} /> {featured.location}
+										<MapPin size={13} /> {apartment.location}
 									</p>
 								</div>
 								<ArrowRight className="mb-1 shrink-0" size={20} />
 							</a>
-						)}
+						))}
 					</div>
 				</div>
 			</section>
