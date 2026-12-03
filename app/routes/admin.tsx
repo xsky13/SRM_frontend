@@ -30,7 +30,7 @@ export default function AdminLayout() {
   return (
     <main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
       <div className="border-b border-[#e0ded5] bg-[#fffdf9]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 md:px-8">
+        <div className="mx-auto flex max-w-[95rem] flex-wrap items-center justify-between gap-4 px-5 py-6 md:px-8">
           <h1 className="font-serif text-3xl tracking-[-0.04em] text-[#385347]">
             Panel de Administración
           </h1>
@@ -41,7 +41,7 @@ export default function AdminLayout() {
         aria-label="Menú de administración"
         className="border-b border-[#e0ded5] bg-[#fffdf9]"
       >
-        <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-5 md:px-8">
+        <div className="mx-auto flex max-w-[95rem] gap-2 overflow-x-auto px-5 md:px-8">
           <NavLink to="/admin/departamentos" className={tabClassName}>
             Departamentos
           </NavLink>
@@ -54,7 +54,7 @@ export default function AdminLayout() {
         </div>
       </nav>
 
-      <section className="mx-auto max-w-7xl px-5 py-8 md:px-8">
+      <section className="mx-auto max-w-[95rem] px-5 py-8 md:px-8">
         <Outlet />
       </section>
     </main>
