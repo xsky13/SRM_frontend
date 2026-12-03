@@ -24,8 +24,19 @@ export default function Home() {
 		queryFn: async () =>
 			await api.get("/api/apartment").then((res) => res.data),
 	});
+	const adminEmailQuery = useQuery<string>({
+		queryKey: ["admin-email"],
+		queryFn: async () =>
+			await api.get<string>("/api/user/admin_email").then((res) => res.data),
+	});
+	const adminPhoneQuery = useQuery<string>({
+		queryKey: ["admin-telefono"],
+		queryFn: async () =>
+			await api.get<string>("/api/user/admin_telefono").then((res) => res.data),
+	});
 
 	const apartments = query.data ?? [];
+	const adminPhoneLink = adminPhoneQuery.data?.replace(/[^\d+]/g, "");
 	const activeFeaturedIndex = apartments.length
 		? featuredIndex % apartments.length
 		: 0;
@@ -207,14 +218,32 @@ export default function Home() {
 						</h2>
 					</div>
 					<div className="grid gap-3 sm:grid-cols-2">
-						<a href="mailto:reservas@moreno.com" className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
-							<Mail size={18} />
-							reservas@moreno.com
-						</a>
-						<a href="tel:+543434555018" className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
-							<Phone size={18} />
-							+54 3434 55-5018
-						</a>
+						{adminEmailQuery.data ? (
+							<a href={`mailto:${adminEmailQuery.data}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
+								<Mail size={18} />
+								{adminEmailQuery.data}
+							</a>
+						) : (
+							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
+								<Mail size={18} />
+								{adminEmailQuery.isError
+									? "No se pudo cargar el email."
+									: "Cargando email..."}
+							</p>
+						)}
+						{adminPhoneQuery.data && adminPhoneLink ? (
+							<a href={`tel:${adminPhoneLink}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
+								<Phone size={18} />
+								{adminPhoneQuery.data}
+							</a>
+						) : (
+							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
+								<Phone size={18} />
+								{adminPhoneQuery.isError
+									? "No se pudo cargar el teléfono."
+									: "Cargando teléfono..."}
+							</p>
+						)}
 					</div>
 				</div>
 			</section>
