@@ -5,14 +5,14 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import ConfirmReservationCancellationModal from "~/components/ConfirmReservationCancellationModal";
 import LoadingState from "~/components/LoadingState";
+import { useAuthentication } from "~/components/NavegacionUsuario";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
 import api, { cancelReservation } from "~/utils/api";
 import { ReservationState } from "~/types/Reserva";
 import { PaymentStatus, type ReservationDetail } from "~/types/ReservationDetail";
 import { trackedFetch } from "~/utils/requestProgress";
-import { ArrowLeft, ChevronLeft, SquareArrowOutUpRight } from "lucide-react";
+import { ChevronLeft, SquareArrowOutUpRight } from "lucide-react";
 import {
-	addDaysToDateOnly,
 	differenceInCalendarDays,
 	formatDateOnly,
 	isPastDateOnly,
@@ -113,12 +113,14 @@ function ReservationCardPaymentForm({
 	amount,
 	option,
 	reservation,
+	userEmail,
 	onSubmit,
 	onError,
 }: {
 	amount: number;
 	option: PaymentOption;
 	reservation: ReservationDetail;
+	userEmail: string;
 	onSubmit: (
 		formData: any,
 		option: PaymentOption,
@@ -126,7 +128,12 @@ function ReservationCardPaymentForm({
 	) => Promise<void>;
 	onError: (message: string) => void;
 }) {
-	const initialization = useMemo(() => ({ amount }), [amount]);
+	const initialization = useMemo(() => ({
+		amount,
+		payer: {
+			email: userEmail,
+		},
+	}), [amount, userEmail]);
 	const customization = useMemo(
 		() =>
 			option === "full"
@@ -167,6 +174,7 @@ export default function ReservaPage() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const { id } = useParams();
+	const authQuery = useAuthentication();
 	const [paymentOption, setPaymentOption] = useState<"deposit" | "full" | "rest">("full");
 	const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 	const [showCardForm, setShowCardForm] = useState(false);
@@ -418,13 +426,31 @@ export default function ReservaPage() {
 										</svg>
 									</button>
 								</div>
-								<ReservationCardPaymentForm
-									amount={amount}
-									option={option}
-									reservation={activeReservation}
-									onSubmit={handlePaymentSubmit}
-									onError={setPaymentError}
-								/>
+								{authQuery.isPending ? (
+									<p className="py-6 text-center text-sm text-[#68716a]" role="status">
+										Cargando los datos de tu cuenta...
+									</p>
+								) : authQuery.isError ? (
+									<p className="py-6 text-sm text-[#b74f3d]" role="alert">
+										No se pudo cargar el email de tu cuenta.{" "}
+										<button
+											type="button"
+											onClick={() => void authQuery.refetch()}
+											className="font-semibold underline"
+										>
+											Reintentar
+										</button>
+									</p>
+								) : (
+									<ReservationCardPaymentForm
+										amount={amount}
+										option={option}
+										reservation={activeReservation}
+										userEmail={authQuery.data?.email ?? ""}
+										onSubmit={handlePaymentSubmit}
+										onError={setPaymentError}
+									/>
+								)}
 							</>
 						)}
 					</div>
@@ -650,7 +676,7 @@ export default function ReservaPage() {
 										{
 											payment.isRefund &&
 											<p className="mt-1 text-sm text-[#68716a] font-medium">
-												El reembolo de este monto puede no reflejarse de manera inmediata. Ante cualquier consulta o inconveniente, comuníquese con el administrador.											
+												El reembolo de este monto puede no reflejarse de manera inmediata. Ante cualquier consulta o inconveniente, comuníquese con el administrador.
 											</p>
 										}
 										{

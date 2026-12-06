@@ -569,7 +569,12 @@ export default function MisReservasModificarPage() {
 									</div>
 								) : (
 									<CardPayment
-										initialization={{ amount: paymentAmount || Math.max(0, newTotal) }}
+										initialization={{
+											amount: paymentAmount || Math.max(0, newTotal),
+											payer: {
+												email: authQuery.data.email,
+											},
+										}}
 										onReady={() => undefined}
 										onSubmit={(formData: any) => handlePaymentSubmit(formData)}
 										onError={(error: any) => {
