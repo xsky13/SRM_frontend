@@ -89,7 +89,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 	const destination = "/";
 	const sendCodeMutation = useMutation({
 		mutationFn: async () =>
-			api.post("/api/user/register/send-code", { Email: values.email.trim() }),
+			api.post("/api/user/register/send-code", { 
+				Email: values.email.trim(),
+				CheckEmailFirst: true
+			}),
 		meta: { silent: true },
 		onSuccess: () => {
 			setRegistrationStep("code");
