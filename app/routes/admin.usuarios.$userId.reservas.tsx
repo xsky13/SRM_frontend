@@ -311,9 +311,10 @@ export default function AdminUsuarioReservasPage() {
 						Volver a usuarios
 					</Link>
 					<h2 className="mt-3 font-serif text-4xl tracking-[-0.04em] text-[#385347]">
-						Detalles de {user.name} {user.lastName}
+						Detalles de {user.name != "" && user.lastName != "" ? `${user.name} ${user.lastName}` : <em>{user.email}</em>}
 					</h2>
-					<p className="mt-2 text-sm text-[#68716a]">{user.email} &nbsp;•&nbsp; {user.telefono}</p>
+					
+					{user.email != "" && user.telefono != "" && <p className="mt-2 text-sm text-[#68716a]">{user.email} &nbsp;•&nbsp; {user.telefono}</p>}
 					<button
 						type="button"
 						onClick={() => setIsEditUserModalOpen(true)}
