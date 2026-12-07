@@ -128,6 +128,21 @@ export async function updateUserPassword(input: UpdateUserPasswordInput): Promis
     }
 }
 
+export async function updateAdminUserPassword(
+    id: string,
+    newPwd: string,
+): Promise<void> {
+    const { data } = await api.put<boolean>(
+        `/api/user/admin/password/${encodeURIComponent(id)}`,
+        {
+            NewPwd: newPwd,
+        },
+    );
+    if (!data) {
+        throw new Error('No se pudo actualizar la contraseña del usuario.');
+    }
+}
+
 export async function deleteUser(): Promise<void> {
     await api.delete('/api/user');
 }

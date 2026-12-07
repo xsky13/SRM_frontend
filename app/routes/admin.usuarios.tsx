@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
+import ChangeAdminUserPasswordModal from "~/components/admin/ChangeAdminUserPasswordModal";
 import EditUserModal from "~/components/admin/EditUserModal";
 import { UserType, type User, type UserSearchDto } from "~/types/User";
 import {
@@ -51,6 +52,7 @@ export default function AdminUsuariosPage() {
 	const isSearchActive = Boolean(appliedSearchType && searchQuery);
 	const [searchInput, setSearchInput] = useState(searchQuery);
 	const [userToEdit, setUserToEdit] = useState<UserSearchDto | null>(null);
+	const [userToChangePassword, setUserToChangePassword] = useState<UserSearchDto | null>(null);
 	const usersQuery = useQuery({
 		queryKey: ["admin-users", pageNumber, pageSize, appliedSearchType, searchQuery, filterGuests],
 		queryFn: async () => {
@@ -289,6 +291,13 @@ export default function AdminUsuariosPage() {
 											>
 												Editar
 											</button>
+											<button
+												type="button"
+												onClick={() => setUserToChangePassword(user)}
+												className="rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+											>
+												Cambiar contraseña
+											</button>
 											<Link
 												to={`/admin/usuarios/${encodeURIComponent(user.id)}/detalle`}
 												className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
@@ -317,6 +326,10 @@ export default function AdminUsuariosPage() {
 				/>
 			)}
 			<EditUserModal user={userToEdit} onClose={() => setUserToEdit(null)} />
+			<ChangeAdminUserPasswordModal
+				user={userToChangePassword}
+				onClose={() => setUserToChangePassword(null)}
+			/>
 		</section>
 	);
 }

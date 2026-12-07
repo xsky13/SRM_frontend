@@ -14,6 +14,7 @@ import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import AddPaymentModal from "~/components/admin/AddPaymentModal";
 import CancelReservationModal from "~/components/admin/CancelReservationModal";
+import ChangeAdminUserPasswordModal from "~/components/admin/ChangeAdminUserPasswordModal";
 import EditUserModal from "~/components/admin/EditUserModal";
 import ReservationSearchSelectionModal from "~/components/admin/ReservationSearchSelectionModal";
 import {
@@ -149,6 +150,7 @@ export default function AdminUsuarioReservasPage() {
 		() => new Set(),
 	);
 	const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
+	const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
 	function updateSearchParameters(
 		updates: Record<string, string | number | null | undefined>,
 		replace = false,
@@ -321,6 +323,13 @@ export default function AdminUsuarioReservasPage() {
 						className="mt-3 rounded-md bg-[#385347] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#2c4238]"
 					>
 						Editar usuario
+					</button>
+					<button
+						type="button"
+						onClick={() => setIsChangePasswordModalOpen(true)}
+						className="ml-2 mt-3 rounded-md border border-[#d8d5ca] px-3 py-1.5 text-sm font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+					>
+						Cambiar contraseña
 					</button>
 				</div>
 				<label className="flex items-center gap-2 text-sm text-[#68716a]">
@@ -656,6 +665,10 @@ export default function AdminUsuarioReservasPage() {
 			<EditUserModal
 				user={isEditUserModalOpen ? user : null}
 				onClose={() => setIsEditUserModalOpen(false)}
+			/>
+			<ChangeAdminUserPasswordModal
+				user={isChangePasswordModalOpen ? user : null}
+				onClose={() => setIsChangePasswordModalOpen(false)}
 			/>
 			<CancelReservationModal
 				isOpen={reservationToCancel !== null}
