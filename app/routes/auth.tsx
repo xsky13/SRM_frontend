@@ -214,6 +214,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 							<>
 								{field("email", "Email", "email")}
 								{field("pwd", "Contraseña", "password")}
+								<div className="text-right text-sm">
+									<Link className="ui-text-link" to="/forgot-password">¿Olvidaste tu contraseña?</Link>
+								</div>
 							</>
 						)}
 						{mode === "register" && registrationStep === "code" && (
