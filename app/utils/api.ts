@@ -39,8 +39,16 @@ export enum AdminReservationDateFilter {
     Future = 3,
 }
 
+export const API_BASE_URL = (
+    import.meta.env.VITE_API_URL || 'http://localhost:5000'
+).replace(/\/+$/, '');
+
+const IMAGE_BASE_URL = (
+    import.meta.env.VITE_IMAGES_URL || 'http://localhost:8080'
+).replace(/\/+$/, '');
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL,
+    baseURL: API_BASE_URL,
     timeout: 10000,
     headers: {
         'Content-Type': 'application/json',
@@ -107,6 +115,11 @@ export async function getApartments(): Promise<DepartamentoData[]> {
     return data;
 }
 
+export async function getWhatsAppNumber(): Promise<string> {
+    const { data } = await api.get<{ phoneNumber: string }>('/api/contact/whatsapp');
+    return data.phoneNumber;
+}
+
 export async function updateUser(user: UpdateUserInput): Promise<void> {
     await api.put('/api/user', user);
 }
@@ -134,9 +147,16 @@ export async function deleteUser(): Promise<void> {
 
 export function resolveImageUrl(url: string | null | undefined): string {
     if (!url) return '';
-    const baseUrl = import.meta.env.VITE_API_URL;
-    if (!baseUrl) return url;
-    return new URL(url, `${baseUrl.replace(/\/+$/, '')}/`).toString();
+
+    const imageUrl = new URL(url, `${IMAGE_BASE_URL}/`);
+    const apiOrigin = new URL(API_BASE_URL).origin;
+    if (imageUrl.origin === apiOrigin) {
+        const imageOrigin = new URL(IMAGE_BASE_URL);
+        imageUrl.protocol = imageOrigin.protocol;
+        imageUrl.host = imageOrigin.host;
+    }
+
+    return imageUrl.toString();
 }
 
 export async function getApartmentById(id: string): Promise<DepartamentoData> {

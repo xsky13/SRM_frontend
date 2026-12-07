@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import ConfirmReservationCancellationModal from "~/components/ConfirmReservationCancellationModal";
 import LoadingState from "~/components/LoadingState";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
-import api, { cancelReservation } from "~/utils/api";
+import api, { API_BASE_URL, cancelReservation } from "~/utils/api";
 import { ReservationState } from "~/types/Reserva";
 import { PaymentStatus, type ReservationDetail } from "~/types/ReservationDetail";
 import { trackedFetch } from "~/utils/requestProgress";
@@ -21,7 +21,6 @@ import {
 	serializeDateOnly,
 } from "~/utils/dateOnly";
 
-const apiBaseUrl = import.meta.env.VITE_API_URL;
 const paymentEndpoints = {
 	deposit: "process_sign_payment",
 	full: "process_card_payment",
@@ -229,7 +228,7 @@ export default function ReservaPage() {
 
 			try {
 				const response = await trackedFetch(
-					`${apiBaseUrl.replace(/\/$/, "")}/api/Payment/${paymentEndpoints[option]}/${option === "rest" ? activeReservation.reservationId : activeReservation.apartmentId}`,
+					`${API_BASE_URL}/api/Payment/${paymentEndpoints[option]}/${option === "rest" ? activeReservation.reservationId : activeReservation.apartmentId}`,
 					{
 						method: "POST",
 						headers: { "Content-Type": "application/json" },

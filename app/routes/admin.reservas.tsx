@@ -80,11 +80,9 @@ function isReservationStartInFuture(value: string) {
 }
 
 function formatCurrency(value: number) {
-	return new Intl.NumberFormat("es-AR", {
-		style: "currency",
-		currency: "ARS",
+	return `$ ${new Intl.NumberFormat("es-AR", {
 		maximumFractionDigits: 0,
-	}).format(value);
+	}).format(value)}`;
 }
 
 function getPaymentsTotal(payments: PaymentDto[]) {
@@ -658,32 +656,31 @@ export default function AdminReservasPage() {
 				</p>
 			)}
 			<div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">
-				<table className="w-full min-w-[1180px] border-collapse text-left text-sm">
+				<table className="min-w-[1350px] table-auto border-collapse text-left text-sm">
 					<thead className="bg-[#edf2e8] text-[#385347]">
 						<tr>
 							{/* <th scope="col" className="px-5 py-4 font-semibold">ID</th> */}
-							<th scope="col" className="px-5 py-4 font-semibold">Estadía</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Departamento</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Usuario</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Pagos</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Estado</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
+							<th scope="col" className="min-w-[180px] px-2 py-3 text-center font-semibold">Estadía</th>
+							<th scope="col" className="hidden min-w-[220px] px-2 py-3 text-center font-semibold lg:table-cell">Departamento</th>
+							<th scope="col" className="min-w-[150px] px-2 py-3 text-center font-semibold">Usuario</th>
+							<th scope="col" className="min-w-[280px] px-2 py-3 text-center font-semibold">Pagos</th>
+							<th scope="col" className="min-w-[120px] whitespace-nowrap px-2 py-3 text-center font-semibold">Estado</th>
+							<th scope="col" className="sticky right-0 z-10 w-[96px] min-w-[96px] bg-[#edf2e8] px-2 py-3 text-center font-semibold shadow-[-4px_0_10px_rgba(0,0,0,0.05)]">Acciones</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-[#ece7df] text-[#202722]">
 						{displayedReservationsQuery.isLoading ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center">
+								<td colSpan={6} className="px-2 py-4 text-center align-middle">
 									<LoadingState
 										variant="inline"
 										label={searchTarget ? "Buscando reservas..." : "Cargando reservas..."}
-										className="w-full"
 									/>
 								</td>
 							</tr>
 						) : displayedReservationsQuery.isError ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center text-red-700">
+								<td colSpan={6} className="px-2 py-4 text-center align-middle text-red-700">
 									{searchTarget
 										? "No se pudieron buscar las reservas: "
 										: "No se pudieron cargar las reservas: "}
@@ -694,7 +691,7 @@ export default function AdminReservasPage() {
 							</tr>
 						) : displayedReservations.length === 0 ? (
 							<tr>
-								<td colSpan={7} className="px-5 py-8 text-center text-[#68716a]">
+								<td colSpan={6} className="px-2 py-4 text-center align-middle text-[#68716a]">
 									{stateFilter !== "all"
 										? `No hay reservas con estado ${getReservationStateLabel(stateFilter)} para los criterios seleccionados.`
 										: searchTarget
@@ -710,7 +707,7 @@ export default function AdminReservasPage() {
 							<>
 								{activeReservations.map((reservation) => (
 									<tr key={reservation.reservationId} className="align-center">
-										<td className="whitespace-nowrap px-5 py-4">
+										<td className="min-w-[180px] whitespace-nowrap px-2 py-3 text-center align-middle">
 											<p className="font-medium">{formatDate(reservation.checkInDate)}</p>
 											<p className="mt-1 text-xs text-[#68716a]">
 												hasta {formatDate(reservation.checkOutDate)}
@@ -719,9 +716,9 @@ export default function AdminReservasPage() {
 												Creada el {formatDate(reservation.createdAt)}
 											</p>
 										</td>
-										<td className="px-5 py-4">
+										<td className="hidden min-w-[220px] break-words px-2 py-3 text-center align-middle lg:table-cell">
 											{(reservation.apartment && !reservation.apartment.isDeleted) ? (
-												<div className="flex min-w-52 items-center gap-3">
+												<div className="flex min-w-52 items-center justify-center gap-2">
 													{reservation.apartment.coverImgUrl ? (
 														<img
 															src={resolveImageUrl(reservation.apartment.coverImgUrl)}
@@ -736,7 +733,7 @@ export default function AdminReservasPage() {
 															Sin foto
 														</div>
 													)}
-													<div>
+													<div className="min-w-0 break-words">
 														<p className="font-semibold text-[#385347]">
 															{reservation.apartment.name}
 														</p>
@@ -760,9 +757,9 @@ export default function AdminReservasPage() {
 												</div>
 											)}
 										</td>
-										<td className="px-5 py-4">
+										<td className="min-w-[150px] break-words px-2 py-3 text-center align-middle">
 											{(reservation.appUser && !reservation.appUser.isDeleted) ? (
-												<div className="min-w-44">
+												<div className="min-w-0 break-words">
 													<p className="text-[#385347]">
 														{
 															reservation.appUser.usertype == UserType.Guest ?
@@ -828,14 +825,58 @@ export default function AdminReservasPage() {
 												</div>
 											)}
 										</td>
-										<td className="px-5 py-4">
-											<div className="min-w-48">
-												<p className="font-semibold text-[#385347]">
-													{formatCurrency(getPaymentsTotal(reservation.payments))}
-													<span className="ml-1 font-normal text-[#68716a]">
-														pagado de {formatCurrency(getReservationFullPrice(reservation.checkInDate, reservation.checkOutDate, reservation.apartment?.price ?? 0))}
-													</span>
-												</p>
+										<td className="min-w-[280px] whitespace-normal break-words px-2 py-3 text-center align-middle">
+											<div className="flex flex-col items-center justify-center gap-2 text-center">
+												<div className="lg:hidden">
+													<div className="flex items-center justify-center gap-2 border-b border-[#ece7df] pb-3 text-center">
+													{(reservation.apartment && !reservation.apartment.isDeleted) ? (
+														<>
+															{reservation.apartment.coverImgUrl ? (
+																<img
+																	src={resolveImageUrl(reservation.apartment.coverImgUrl)}
+																	alt=""
+																	className="h-14 w-16 shrink-0 rounded object-cover"
+																/>
+															) : (
+																<div
+																	aria-hidden="true"
+																	className="flex h-14 w-16 shrink-0 items-center justify-center rounded bg-[#edf2e8] text-xs text-[#68716a]"
+																>
+																	Sin foto
+																</div>
+															)}
+															<div className="min-w-0 break-words">
+																<p className="font-semibold text-[#385347]">
+																	{reservation.apartment.name}
+																</p>
+																<p className="mt-1 text-xs text-[#68716a]">
+																	{reservation.apartment.location}
+																</p>
+																<p className="mt-1 text-xs text-[#68716a]">
+																	{formatCurrency(reservation.apartment.price)} / noche
+																</p>
+															</div>
+														</>
+													) : (
+														<div className="min-w-0">
+															<p className="font-medium text-[#68716a]">Departamento no disponible</p>
+															<p className="mt-1 break-all font-mono text-xs text-[#68716a]">
+																{reservation.apartmentId}
+															</p>
+															<p className="mt-1 break-all font-mono text-xs text-[#68716a]">
+																Este departamento probablemente fue eliminado
+															</p>
+														</div>
+													)}
+													</div>
+												</div>
+												<div>
+													<p className="font-semibold text-[#385347]">
+														{formatCurrency(getPaymentsTotal(reservation.payments))}
+														<span className="ml-1 font-normal text-[#68716a]">
+															pagado de {formatCurrency(getReservationFullPrice(reservation.checkInDate, reservation.checkOutDate, reservation.apartment?.price ?? 0))}
+														</span>
+													</p>
 												{/* {getPendingRefunds(reservation.payments).length > 0 && (
                         <p
                           role="status"
@@ -862,7 +903,7 @@ export default function AdminReservasPage() {
 																	key={payment.id}
 																	className="rounded border border-[#ece7df] bg-white px-2.5 py-2 text-xs"
 																>
-																	<div className="flex items-center justify-between gap-3">
+																	<div className="flex items-center justify-center gap-2 text-center">
 																		<span className="font-semibold text-[#202722]">
 																			{formatCurrency(payment.amount)}
 																		</span>
@@ -883,10 +924,11 @@ export default function AdminReservasPage() {
 												) : (
 													<p className="mt-1 text-xs text-[#68716a]">Sin pagos registrados</p>
 												)}
+												</div>
 											</div>
 										</td>
-										<td className="px-5 py-4">
-											<div className="flex flex-col items-start gap-2">
+										<td className="min-w-[120px] whitespace-nowrap px-2 py-3 text-center align-middle">
+											<div className="flex flex-col items-center justify-center gap-2 text-center">
 												<span className={statusColors(reservation.state) + " inline-flex whitespace-nowrap rounded-full  px-2.5 py-1 text-xs font-semibold"}>
 													{getReservationStateLabel(reservation.state)}
 												</span>
@@ -897,8 +939,8 @@ export default function AdminReservasPage() {
 												)}
 											</div>
 										</td>
-										<td className="px-5 py-4">
-											<div className="flex flex-wrap gap-2">
+										<td className="sticky right-0 z-10 w-[96px] min-w-[96px] bg-[#fffdf9] px-1 py-3 text-center align-middle shadow-[-4px_0_10px_rgba(0,0,0,0.05)]">
+											<div className="flex flex-col items-center justify-center gap-2 text-center">
 												{
 													// check if reservation has any deleted parents
 													reservation.apartment?.isDeleted || reservation.appUser?.isDeleted ?
@@ -919,7 +961,7 @@ export default function AdminReservasPage() {
 																			uncancelMutation.mutate(reservation.reservationId);
 																		}
 																	}}
-																	className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
+																	className="w-full whitespace-normal break-words rounded-lg bg-[#385347] px-1 py-1.5 text-xs font-semibold leading-tight text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
 																>
 																	{uncancelingReservationIds.has(reservation.reservationId)
 																		? "Descancelando..."
@@ -949,7 +991,7 @@ export default function AdminReservasPage() {
 																				) : <button
 																					type="button"
 																					onClick={() => setSelectedReservation(reservation)}
-																					className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
+																					className="w-full whitespace-normal break-words rounded-lg bg-[#385347] px-1 py-1.5 text-xs font-semibold leading-tight text-white shadow-sm
                                    transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2
                                    focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 active:scale-95"
 																				>
@@ -963,7 +1005,7 @@ export default function AdminReservasPage() {
 																		<button
 																			type="button"
 																			onClick={() => setReservationToCancel(reservation)}
-																			className="rounded-lg bg-red-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm
+																			className="w-full whitespace-normal break-words rounded-lg bg-red-700 px-1 py-1.5 text-xs font-semibold leading-tight text-white shadow-sm
 									transition hover:bg-red-800 focus:outline-none focus-visible:ring-2
 									focus-visible:ring-red-800/50 focus-visible:ring-offset-2 active:scale-95"
 																		>
@@ -982,7 +1024,7 @@ export default function AdminReservasPage() {
 								))}
 								{deletedReservations.length > 0 && (
 									<tr>
-										<td colSpan={6} className="bg-[#f2f0ea] px-4 py-3">
+										<td colSpan={6} className="bg-[#f2f0ea] px-2 py-2 text-center align-middle">
 											<details>
 												<summary className="cursor-pointer text-sm font-medium">
 													Reservas asociadas a elementos eliminados ({deletedReservations.length}) — solo como referencia
@@ -995,7 +1037,7 @@ export default function AdminReservasPage() {
 														{deletedReservations.map((reservation) => (
 															<div
 																key={reservation.reservationId}
-																className="flex flex-wrap items-start justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0"
+																className="flex flex-wrap items-center justify-center gap-2 py-2 text-center text-sm first:pt-0 last:pb-0"
 															>
 																<div>
 																	<p className="font-medium">

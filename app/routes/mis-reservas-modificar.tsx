@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 import { CheckCircle2, ChevronLeft, CreditCard, X } from "lucide-react";
-import api from "~/utils/api";
+import api, { API_BASE_URL } from "~/utils/api";
 import LoadingState from "~/components/LoadingState";
 import ReservationCalendar, {
 	hasReservedDateInRange,
@@ -21,8 +21,6 @@ import {
 } from "~/utils/dateOnly";
 import { trackedFetch } from "~/utils/requestProgress";
 import { statusColors } from "~/types/pills";
-
-const apiBaseUrl = import.meta.env.VITE_API_URL;
 
 type ReservationReservation = {
 	id: string;
@@ -237,7 +235,7 @@ export default function MisReservasModificarPage() {
 		try {
 			const { startDate, endDate } = normalizeDateRange(rangeStart, rangeEnd);
 			const response = await trackedFetch(
-				`${apiBaseUrl.replace(/\/$/, "")}/api/reservation/${reservaQuery.data.reservationId}/full`,
+				`${API_BASE_URL}/api/reservation/${reservaQuery.data.reservationId}/full`,
 				{
 					method: "PUT",
 					headers: { "Content-Type": "application/json" },
@@ -313,7 +311,7 @@ export default function MisReservasModificarPage() {
 
 		try {
 			const response = await trackedFetch(
-				`${apiBaseUrl.replace(/\/$/, "")}/api/reservation/${reservaQuery.data.reservationId}`,
+				`${API_BASE_URL}/api/reservation/${reservaQuery.data.reservationId}`,
 				{
 					method: "PUT",
 					headers: { "Content-Type": "application/json" },

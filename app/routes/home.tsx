@@ -234,7 +234,7 @@ export default function Home() {
 						{adminPhoneQuery.data && adminPhoneLink ? (
 							<a href={`tel:${adminPhoneLink}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
 								<Phone size={18} />
-								{adminPhoneQuery.data}
+								Contactar por teléfono
 							</a>
 						) : (
 							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
