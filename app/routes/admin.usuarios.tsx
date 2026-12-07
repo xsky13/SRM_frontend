@@ -12,6 +12,7 @@ import {
 	searchAdminUsers,
 } from "~/utils/api";
 import { SquareArrowOutUpRight } from "lucide-react";
+import { userPillColor } from "~/types/pills";
 
 export function meta() {
 	return [{ title: "Usuarios | Administración | Reservas Moreno" }];
@@ -281,7 +282,9 @@ export default function AdminUsuariosPage() {
 									<td className="px-5 py-4">{user.lastName}</td>
 									<td className="px-5 py-4">{user.email}</td>
 									<td className="px-5 py-4">{user.telefono}</td>
-									<td className="px-5 py-4">{getUserTypeLabel(user.usertype)}</td>
+									<td className="px-5 py-4">
+										<span className={userPillColor(user.usertype)}>{getUserTypeLabel(user.usertype)}</span>
+									</td>
 									<td className="px-5 py-4">
 										<div className="flex flex-wrap gap-2">
 											<button
