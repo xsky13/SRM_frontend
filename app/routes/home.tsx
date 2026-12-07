@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import api, { resolveImageUrl } from "~/utils/api";
 import type { Departamento } from "~/models/Departamento";
 import LoadingState from "~/components/LoadingState";
-import { ArrowLeft, ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import WhatsAppButton from "~/components/WhatsAppButton";
+import { ArrowLeft, ArrowRight, Mail, MapPin } from "lucide-react";
 
 export function meta({}: Route.MetaArgs) {
 	return [
@@ -29,14 +30,7 @@ export default function Home() {
 		queryFn: async () =>
 			await api.get<string>("/api/user/admin_email").then((res) => res.data),
 	});
-	const adminPhoneQuery = useQuery<string>({
-		queryKey: ["admin-telefono"],
-		queryFn: async () =>
-			await api.get<string>("/api/user/admin_telefono").then((res) => res.data),
-	});
-
 	const apartments = query.data ?? [];
-	const adminPhoneLink = adminPhoneQuery.data?.replace(/[^\d+]/g, "");
 	const activeFeaturedIndex = apartments.length
 		? featuredIndex % apartments.length
 		: 0;
@@ -231,19 +225,7 @@ export default function Home() {
 									: "Cargando email..."}
 							</p>
 						)}
-						{adminPhoneQuery.data && adminPhoneLink ? (
-							<a href={`tel:${adminPhoneLink}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
-								<Phone size={18} />
-								Contactar por teléfono
-							</a>
-						) : (
-							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
-								<Phone size={18} />
-								{adminPhoneQuery.isError
-									? "No se pudo cargar el teléfono."
-									: "Cargando teléfono..."}
-							</p>
-						)}
+						<WhatsAppButton />
 					</div>
 				</div>
 			</section>

@@ -789,13 +789,8 @@ export default function AdminReservasPage() {
 															</div>
 															<div>
 																<dt className="inline font-medium text-[#424a44]">Teléfono: </dt>
-																<dd className="inline">
-																	<a
-																		href={`tel:${reservation.appUser.telefono}`}
-																		className="text-[#68716a] underline decoration-[#d3d0c6] underline-offset-2"
-																	>
-																		{reservation.appUser.telefono}
-																	</a>
+																<dd className="inline text-[#68716a]">
+																	{reservation.appUser.telefono}
 																</dd>
 															</div>
 															<div className="break-all">
