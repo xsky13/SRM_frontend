@@ -696,7 +696,7 @@ export default function CalendarioDisponibilidad({
 							type="button"
 							onClick={() => void resendVerificationCode()}
 							disabled={isProcessingPayment || isSendingVerificationCode}
-							className="w-full py-2 text-sm font-semibold text-[#385347] disabled:opacity-60"
+							className="cursor-pointer w-full py-2 text-sm font-semibold text-[#385347] disabled:opacity-60"
 						>
 							{isSendingVerificationCode ? "Enviando código..." : "Reenviar código"}
 						</button>

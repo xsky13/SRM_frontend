@@ -316,6 +316,7 @@ h4 {
     border-bottom: 1px solid var(--accent);
     color: var(--primary);
     transition: color 150ms ease;
+    cursor: pointer;
   }
 
   /* .ui-text-link:hover {

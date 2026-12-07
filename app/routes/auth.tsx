@@ -255,7 +255,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 									</button>
 									<button
 										type="button"
-										className="ui-text-link"
+										className="cursor-pointer ui-text-link"
 										onClick={() => sendCodeMutation.mutate()}
 										disabled={mutation.isPending || sendCodeMutation.isPending}
 									>

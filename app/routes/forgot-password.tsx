@@ -25,15 +25,15 @@ export function meta() {
 export default function ForgotPasswordRoute() {
 	const navigate = useNavigate();
 	const [values, setValues] = useState(initialValues);
-	const [step, setStep] = useState<"email" | "code">("email");
+	const [step, setStep] = useState<"email" | "code" | "password">("email");
 	const [touched, setTouched] = useState<Partial<Record<keyof RecoveryValues, boolean>>>({});
 	const [submitAttempt, setSubmitAttempt] = useState(0);
 	const passwordValidation = validatePassword(values.pwd);
 	const errors: Partial<Record<keyof RecoveryValues, string>> = {};
 
-	if (!emailPattern.test(values.email.trim())) errors.email = "Ingresá un email válido.";
-	if (step === "code") {
-		if (!values.code.trim()) errors.code = "Ingresá el código que recibiste por email.";
+	if (step === "email" && !emailPattern.test(values.email.trim())) errors.email = "Ingresá un email válido.";
+	if (step === "code" && !values.code.trim()) errors.code = "Ingresá el código que recibiste por email.";
+	if (step === "password") {
 		if (!passwordValidation.isValid) errors.pwd = "La contraseña todavía no cumple todos los requisitos.";
 		if (values.pwd !== values.confirmPwd) errors.confirmPwd = "Las contraseñas no coinciden.";
 	}
@@ -50,6 +50,22 @@ export default function ForgotPasswordRoute() {
 		},
 		onError: (error) => {
 			toast.error(error instanceof ApiError ? error.message : "No se pudo enviar el código.");
+		},
+	});
+
+	const validateCodeMutation = useMutation({
+		mutationFn: async () =>
+			api.post("/api/user/password/validate-code", {
+				Email: values.email.trim(),
+				Code: values.code.trim(),
+			}),
+		meta: { silent: true },
+		onSuccess: () => {
+			setStep("password");
+			setTouched({});
+		},
+		onError: (error) => {
+			toast.error(error instanceof ApiError ? error.message : "El código es inválido o venció.");
 		},
 	});
 
@@ -70,7 +86,7 @@ export default function ForgotPasswordRoute() {
 		},
 	});
 
-	const isPending = sendCodeMutation.isPending || resetPasswordMutation.isPending;
+	const isPending = sendCodeMutation.isPending || validateCodeMutation.isPending || resetPasswordMutation.isPending;
 
 	function updateField(field: keyof RecoveryValues, value: string) {
 		setValues((current) => ({ ...current, [field]: value }));
@@ -82,10 +98,13 @@ export default function ForgotPasswordRoute() {
 		setSubmitAttempt((current) => current + 1);
 		setTouched(step === "email"
 			? { email: true }
-			: { email: true, code: true, pwd: true, confirmPwd: true });
+			: step === "code"
+				? { code: true }
+				: { pwd: true, confirmPwd: true });
 		if (Object.keys(errors).length > 0) return;
 
 		if (step === "email") sendCodeMutation.mutate();
+		else if (step === "code") validateCodeMutation.mutate();
 		else resetPasswordMutation.mutate();
 	}
 
@@ -137,25 +156,57 @@ export default function ForgotPasswordRoute() {
 				</div>
 				<form onSubmit={submit} noValidate className="rounded-md border border-[#e0ded5] bg-[#fffdf9] p-6 shadow-[0_18px_45px_rgba(56,83,71,.07)] md:p-8">
 					<h2 className="font-serif text-3xl font-normal text-[#385347]">
-						{step === "email" ? "¿Olvidaste tu contraseña?" : "Verificá tu email"}
+						{step === "email" ? "¿Olvidaste tu contraseña?" : step === "code" ? "Verificá tu email" : "Elegí una contraseña nueva"}
 					</h2>
 					<div className="mt-6 space-y-4">
-						{field("email", "Email", "email")}
+						{step === "email" && field("email", "Email", "email")}
 						{step === "code" && (
 							<>
 								<p className="text-sm leading-6 text-[#68716a]">
 									Si hay una cuenta asociada a <strong>{values.email.trim()}</strong>, recibirás un código. Ingresalo para continuar.
 								</p>
 								{field("code", "Código de verificación")}
+								<div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+									<button
+										type="button"
+										className="ui-text-link"
+										onClick={() => {
+											setStep("email");
+											setValues((current) => ({ ...current, code: "" }));
+											setTouched({});
+										}}
+										disabled={isPending}
+									>
+										Cambiar email
+									</button>
+									<button
+										type="button"
+										className="cursor-pointer ui-text-link"
+										onClick={() => sendCodeMutation.mutate()}
+										disabled={isPending}
+									>
+										{sendCodeMutation.isPending ? "Enviando código..." : "Reenviar código"}
+									</button>
+								</div>
+							</>
+						)}
+						{step === "password" && (
+							<>
+								<p className="text-sm leading-6 text-[#68716a]">
+									Código verificado para <strong>{values.email.trim()}</strong>. Elegí una contraseña nueva.
+								</p>
 								{field("pwd", "Nueva contraseña", "password")}
 								{field("confirmPwd", "Repetir contraseña", "password")}
 								<button
 									type="button"
 									className="ui-text-link text-sm"
-									onClick={() => sendCodeMutation.mutate()}
+									onClick={() => {
+										setStep("code");
+										setTouched({});
+									}}
 									disabled={isPending}
 								>
-									{sendCodeMutation.isPending ? "Enviando código..." : "Reenviar código"}
+									Usar otro código
 								</button>
 							</>
 						)}
@@ -167,9 +218,15 @@ export default function ForgotPasswordRoute() {
 					>
 						{sendCodeMutation.isPending
 							? "Enviando código..."
+							: validateCodeMutation.isPending
+								? "Verificando código..."
 							: resetPasswordMutation.isPending
 								? "Restableciendo..."
-								: step === "email" ? "Enviar código" : "Restablecer contraseña"}
+								: step === "email"
+									? "Enviar código"
+									: step === "code"
+										? "Verificar código"
+										: "Restablecer contraseña"}
 					</button>
 					<p className="mt-5 text-center text-sm text-[#68716a]">
 						<Link className="ui-text-link" to="/login">Volver a iniciar sesión</Link>
