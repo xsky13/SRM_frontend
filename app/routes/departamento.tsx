@@ -10,6 +10,7 @@ import type { Reserva } from "~/types/Reserva";
 import ApartmentLocationMap from "~/components/ApartmentLocationMap";
 import CalendarioDisponibilidad from "~/components/CalendarioDisponibilidad";
 import LoadingState from "~/components/LoadingState";
+import WhatsAppButton from "~/components/WhatsAppButton";
 import { useAuthentication } from "~/components/NavegacionUsuario";
 import api, {
 	AdminReservationDateFilter,
@@ -31,6 +32,10 @@ export default function DepartamentoDetallePage() {
 	const navigate = useNavigate();
 	const [selectedImageId, setSelectedImageId] = useState<string>();
 	const [showCalendar, setShowCalendar] = useState(false);
+	const [selectedDateRange, setSelectedDateRange] = useState<{
+		checkInDate?: string;
+		checkOutDate?: string;
+	}>({});
 	const authQuery = useAuthentication();
 
 	function closeCalendar() {
@@ -173,6 +178,11 @@ export default function DepartamentoDetallePage() {
 									</button>
 								</p>
 							)}
+							<WhatsAppButton
+								apartmentName={departamento.name}
+								checkInDate={selectedDateRange.checkInDate}
+								checkOutDate={selectedDateRange.checkOutDate}
+							/>
 						</div>
 					</div>
 
@@ -259,6 +269,9 @@ export default function DepartamentoDetallePage() {
 					apartmentLocation={departamento.location}
 					isAuthenticated={authQuery.data != null}
 					onClose={closeCalendar}
+					onDateRangeChange={(checkInDate, checkOutDate) =>
+						setSelectedDateRange({ checkInDate, checkOutDate })
+					}
 				/>
 			)}
 		</main>
