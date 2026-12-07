@@ -29,11 +29,27 @@ export default function WhatsAppButton({
 		return null;
 	}
 
+	const numeroLimpio = whatsappQuery.data.replace(/\D/g, "");
+	const numeroWhatsApp = numeroLimpio.startsWith("54")
+		? numeroLimpio
+		: `549${numeroLimpio}`;
+	const isMobile =
+		typeof navigator !== "undefined" &&
+		/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+			navigator.userAgent,
+		);
+	const urlGenerada = isMobile
+		? `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(message)}`
+		: `https://web.whatsapp.com/send?phone=${numeroWhatsApp}&text=${encodeURIComponent(message)}`;
+
 	return (
-		<a
-			href={`https://web.whatsapp.com/send?phone=${encodeURIComponent(whatsappQuery.data)}&text=${encodeURIComponent(message)}`}
-			target="_blank"
-			rel="noopener noreferrer"
+		<button
+			type="button"
+			onClick={(event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				window.open(urlGenerada, "_blank", "noopener,noreferrer");
+			}}
 			className="mt-3 inline-flex items-center justify-center gap-2 rounded-md bg-[#25D366] px-4 py-3 font-semibold text-white transition-colors hover:bg-[#1fb95a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
 		>
 			<svg
@@ -56,6 +72,6 @@ export default function WhatsAppButton({
 				/>
 			</svg>
 			Contactar por WhatsApp
-		</a>
+		</button>
 	);
 }
