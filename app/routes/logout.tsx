@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import LoadingState from "~/components/LoadingState";
 import api from "~/utils/api";
+import { ApiError } from "~/types/ApiError";
 import type { User } from "~/types/User";
 
 export function meta() {
@@ -23,12 +24,19 @@ export default function LogoutRoute() {
 			queryClient.setQueryData<User | null>(["auth-user"], null);
 			return previousUser;
 		},
-		onSuccess: () => {
+		onSuccess: async () => {
+			await queryClient.cancelQueries({ queryKey: ["auth-user"] });
 			queryClient.setQueryData(["auth-user"], null);
 			toast.success("Sesión cerrada");
 			navigate("/");
 		},
-		onError: (_error, _variables, previousUser) => {
+		onError: (error, _variables, previousUser) => {
+			if (error instanceof ApiError && error.status === 401) {
+				queryClient.setQueryData(["auth-user"], null);
+				toast.success("Sesión cerrada");
+				navigate("/");
+				return;
+			}
 			if (previousUser !== undefined) {
 				queryClient.setQueryData(["auth-user"], previousUser);
 			} else {

@@ -117,7 +117,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 		},
 		meta: { silent: true },
 		onSuccess: async (response) => {
-			await queryClient.resetQueries({ queryKey: ["auth-user"] });
+			await queryClient.invalidateQueries({ queryKey: ["auth-user"] });
 			toast.success(mode === "register" ? "Cuenta creada correctamente" : "Sesión iniciada");
 			navigate(destination, {
 				state: navigationState?.reservation
