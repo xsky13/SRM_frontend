@@ -1,11 +1,12 @@
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 import {
 	CheckCircle2,
+	ChevronLeft,
 	CreditCard,
 	X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ReservationState, type Reserva } from "~/types/Reserva";
 import ReservationCalendar, {
@@ -105,21 +106,22 @@ export default function CalendarioDisponibilidad({
 	const [guestCode, setGuestCode] = useState("");
 	const [guestCodeError, setGuestCodeError] = useState<string | null>(null);
 	const [guestPaymentData, setGuestPaymentData] = useState<Record<string, unknown> | null>(null);
+	const ignoreNextCardPaymentError = useRef(false);
 	const [isCreatingReservation, setIsCreatingReservation] = useState(false);
 	const [reservationError, setReservationError] = useState<string | null>(null);
 	const reservationsQuery = useQuery<boolean>({
 		queryKey: ["user-reservations", guestEmail],
 		queryFn: async () =>
 			(await api.get<boolean>("/api/user/has-reservations", {
-				params: { email: guestEmail , searchAccounts: true},
+				params: { email: guestEmail, searchAccounts: true },
 			})).data,
 		enabled: !isAuthenticated && step === "verification" && Boolean(guestEmail),
 	});
 
-	function clearDateSelection() {
+	const clearDateSelection = useCallback(() => {
 		setRangeStart(undefined);
 		setRangeEnd(undefined);
-	}
+	}, []);
 
 	async function processPayment(
 		formData: Record<string, unknown>,
@@ -213,7 +215,7 @@ export default function CalendarioDisponibilidad({
 		}
 	}
 
-	async function handlePaymentSubmit(formData: unknown): Promise<void> {
+	const handlePaymentSubmit = useCallback(async (formData: unknown): Promise<void> => {
 		if (!rangeStart || !rangeEnd || !apartmentId) {
 			throw new Error("Faltan datos de la reserva.");
 		}
@@ -247,7 +249,7 @@ export default function CalendarioDisponibilidad({
 				throw new Error(message);
 			}
 
-			setIsProcessingPayment(true);
+			setIsSendingVerificationCode(true);
 			try {
 				await api.post("/api/user/register/send-code", { Email: email });
 				setGuestEmail(email);
@@ -261,9 +263,10 @@ export default function CalendarioDisponibilidad({
 				);
 				throw error;
 			} finally {
-				setIsProcessingPayment(false);
+				setIsSendingVerificationCode(false);
 			}
-			return;
+			ignoreNextCardPaymentError.current = true;
+			throw new Error("Guest verification is required before payment can continue.");
 		}
 
 		try {
@@ -274,7 +277,28 @@ export default function CalendarioDisponibilidad({
 			);
 			throw error;
 		}
-	}
+	}, [
+		apartmentId,
+		clearDateSelection,
+		isAuthenticated,
+		paymentOption,
+		rangeEnd,
+		rangeStart,
+		reservas,
+	]);
+
+	const handleCardPaymentError = useCallback((error: unknown) => {
+		if (ignoreNextCardPaymentError.current) {
+			ignoreNextCardPaymentError.current = false;
+			return;
+		}
+		const message =
+			isRecord(error) && typeof error.message === "string"
+				? error.message
+				: "No se pudo inicializar el pago.";
+		setPaymentError(message);
+	}, []);
+	const handleCardPaymentReady = useCallback(() => undefined, []);
 
 	async function submitGuestPayment(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -315,6 +339,15 @@ export default function CalendarioDisponibilidad({
 		}
 	}
 
+	function returnToGuestPayment() {
+		ignoreNextCardPaymentError.current = false;
+		setGuestCode("");
+		setGuestCodeError(null);
+		setGuestPaymentData(null);
+		setPaymentError(null);
+		setStep("payment");
+	}
+
 	const selectedDays =
 		rangeStart && rangeEnd
 			? Math.abs(differenceInCalendarDays(rangeStart, rangeEnd))
@@ -322,6 +355,10 @@ export default function CalendarioDisponibilidad({
 	const total = selectedDays * pricePerDay;
 	const deposit = total * 0.1;
 	const paymentAmount = paymentOption === "deposit" ? deposit : total;
+	const cardPaymentInitialization = useMemo(
+		() => ({ amount: paymentAmount }),
+		[paymentAmount],
+	);
 	const formatPrice = (value: number) =>
 		`$${value.toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
 
@@ -472,8 +509,9 @@ export default function CalendarioDisponibilidad({
 									: "Reservar noches"}
 						</button>
 					</>
-				) : step == "payment" ? (
-					<div className="mt-5">
+				) : step == "payment" || step === "verification" ? (
+					<>
+					<div className="mt-5" hidden={step !== "payment"}>
 						<p className="text-sm text-[#4d5b55]">
 							{selectedDays} {selectedDays === 1 ? "noche" : "noches"} · Total:{" "}
 							<strong>{formatPrice(total)}</strong>
@@ -604,16 +642,10 @@ export default function CalendarioDisponibilidad({
 									</div>
 								) : (
 									<CardPayment
-										initialization={{
-											amount: paymentAmount,
-										}}
-										onReady={() => undefined}
-										onSubmit={(formData: any) => handlePaymentSubmit(formData)}
-										onError={(error: any) => {
-											setPaymentError(
-												error?.message ?? "No se pudo inicializar el pago.",
-											);
-										}}
+										initialization={cardPaymentInitialization}
+										onReady={handleCardPaymentReady}
+										onSubmit={handlePaymentSubmit}
+										onError={handleCardPaymentError}
 									/>
 								)}
 							</div>
@@ -633,7 +665,7 @@ export default function CalendarioDisponibilidad({
 							Volver a elegir fechas
 						</button>
 					</div>
-				) : step === "verification" ? (
+					{step === "verification" && (
 					<form onSubmit={submitGuestPayment} className="mt-5 space-y-4">
 						<p className="text-sm leading-6 text-[#4d5b55]">
 							Ingresá el código que enviamos a <strong>{guestEmail}</strong> para continuar con el pago.
@@ -688,19 +720,32 @@ export default function CalendarioDisponibilidad({
 						<button
 							type="submit"
 							disabled={isProcessingPayment || isSendingVerificationCode}
-							className="ui-button ui-button-md ui-button-block"
+							className="ui-button ui-button-md  bg-primary text-primary-foreground  ui-button-block"
 						>
 							{isProcessingPayment ? "Procesando pago..." : "Confirmar código y pagar"}
 						</button>
-						<button
-							type="button"
-							onClick={() => void resendVerificationCode()}
-							disabled={isProcessingPayment || isSendingVerificationCode}
-							className="cursor-pointer w-full py-2 text-sm font-semibold text-[#385347] disabled:opacity-60"
-						>
-							{isSendingVerificationCode ? "Enviando código..." : "Reenviar código"}
-						</button>
+						<div className="flex flex-wrap gap-2">
+							<button
+								type="button"
+								onClick={returnToGuestPayment}
+								disabled={isProcessingPayment || isSendingVerificationCode}
+								className="flex-1 cursor-pointer flex w-full items-center justify-center gap-1 py-2 text-sm font-semibold text-[#385347] disabled:opacity-60"
+							>
+								<ChevronLeft size={16} />
+								Volver y editar datos
+							</button>
+							<button
+								type="button"
+								onClick={() => void resendVerificationCode()}
+								disabled={isProcessingPayment || isSendingVerificationCode}
+								className="flex-1 cursor-pointer w-full py-2 text-sm font-semibold text-[#385347] disabled:opacity-60"
+							>
+								{isSendingVerificationCode ? "Enviando código..." : "Reenviar código"}
+							</button>
+						</div>
 					</form>
+					)}
+					</>
 				) : step == "success" ? (
 					<div className="mt-4 ">
 						<div className="p-5 py-7 text-center mb-4 w-full flex flex-col items-center  text-[#68716a]">
