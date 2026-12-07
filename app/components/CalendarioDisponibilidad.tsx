@@ -12,7 +12,7 @@ import ReservationCalendar, {
 	hasReservedDateInRange,
 	normalizeDateRange,
 } from "~/components/ReservationCalendar";
-import api from "~/utils/api";
+import api, { API_BASE_URL } from "~/utils/api";
 import {
 	differenceInCalendarDays,
 	parseDateOnly,
@@ -29,9 +29,8 @@ interface CalendarioDisponibilidadProps {
 	apartmentLocation?: string;
 	isAuthenticated: boolean;
 	onClose: () => void;
+	onDateRangeChange?: (checkInDate?: string, checkOutDate?: string) => void;
 }
-
-const apiBaseUrl = import.meta.env.VITE_API_URL;
 
 function dateKey(date: Date): string {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -69,6 +68,7 @@ export default function CalendarioDisponibilidad({
 	apartmentLocation,
 	isAuthenticated,
 	onClose,
+	onDateRangeChange,
 }: CalendarioDisponibilidadProps) {
 	const navigate = useNavigate();
 
@@ -96,6 +96,7 @@ export default function CalendarioDisponibilidad({
 	function clearDateSelection() {
 		setRangeStart(undefined);
 		setRangeEnd(undefined);
+		onDateRangeChange?.(undefined, undefined);
 	}
 
 	async function handlePaymentSubmit(formData: any): Promise<void> {
@@ -123,7 +124,7 @@ export default function CalendarioDisponibilidad({
 
 		try {
 			const response = await trackedFetch(
-				`${apiBaseUrl.replace(/\/$/, "")}/api/Payment/process_card_payment/${apartmentId}`,
+				`${API_BASE_URL}/api/Payment/process_card_payment/${apartmentId}`,
 				{
 					method: "POST",
 					headers: {
@@ -315,6 +316,10 @@ export default function CalendarioDisponibilidad({
 							onRangeChange={(startDate, endDate) => {
 								setRangeStart(startDate);
 								setRangeEnd(endDate);
+								onDateRangeChange?.(
+									startDate ? serializeDateOnly(startDate) : undefined,
+									endDate ? serializeDateOnly(endDate) : undefined,
+								);
 								setReservationError(null);
 							}}
 							isDateReserved={(date) => isReserved(date, reservas)}
