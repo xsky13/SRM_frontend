@@ -612,7 +612,7 @@ export default function AdminCrearReservaPage() {
 																	{isSelected ? "Seleccionado" : "Elegir"}
 																</button>
 															</td>
-															<td className="px-4 py-3">{user.name}</td>
+															<td className="px-4 py-3">{user.name ?? user.firstName}</td>
 															<td className="px-4 py-3">{user.lastName}</td>
 															<td className="break-all px-4 py-3">{user.email}</td>
 														</tr>

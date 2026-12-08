@@ -19,6 +19,7 @@ export type User = {
 export type UserSearchDto = {
   id: string;
   name: string;
+  firstName: string;
   lastName: string;
   email: string;
   telefono: string;

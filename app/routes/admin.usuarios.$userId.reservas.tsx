@@ -654,7 +654,7 @@ export default function AdminUsuarioReservasPage() {
 					summary={`Página ${reservationsPage.pageNumber} de ${reservationsPage.totalPages} · ${reservationsPage.totalRecords} reservas`}
 					onPageChange={(page) => updateSearchParameters({ page })}
 					isDisabled={reservationsQuery.isFetching}
-					ariaLabel={`Paginación de reservas de ${user.name}`}
+					ariaLabel={`Paginación de reservas de ${user.name ?? user.firstName}`}
 				/>
 			)}
 			<AddPaymentModal

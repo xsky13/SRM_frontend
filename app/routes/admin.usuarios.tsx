@@ -278,7 +278,7 @@ export default function AdminUsuariosPage() {
 						) : (
 							users.map((user) => (
 								<tr key={user.id}>
-									<td className="px-5 py-4">{user.name}</td>
+									<td className="px-5 py-4">{user.name ?? user.firstName}</td>
 									<td className="px-5 py-4">{user.lastName}</td>
 									<td className="px-5 py-4">{user.email}</td>
 									<td className="px-5 py-4">{user.telefono}</td>
