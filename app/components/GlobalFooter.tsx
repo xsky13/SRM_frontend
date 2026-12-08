@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
+import WhatsAppButton from "~/components/WhatsAppButton";
 import api from "~/utils/api";
 
 export default function GlobalFooter() {
@@ -51,6 +52,9 @@ export default function GlobalFooter() {
 								: "Cargando teléfono..."}
 						</p>
 					)}
+					<div className="sm:col-span-2">
+						<WhatsAppButton />
+					</div>
 				</div>
 			</div>
 		</footer>
