@@ -318,7 +318,7 @@ export default function ReservaPage() {
 	);
 
 	useEffect(() => {
-		initMercadoPago("TEST-440e66b5-54b5-49f2-9930-3dd2e1baed8e");
+		initMercadoPago(import.meta.env.VITE_MP_PUBLIC_KEY);
 	}, []);
 
 	if (!id) {
@@ -624,7 +624,7 @@ export default function ReservaPage() {
 								to={`/reservas/${id}/modificar`}
 								className="ui-button ui-button-md"
 							>
-								Modificar reserva
+								Reprogramar reserva
 							</Link>
 						)}
 					{(canPayDeposit || canPayFull) && !isWithin24HoursOfCheckIn(reservation.checkInDate) && (

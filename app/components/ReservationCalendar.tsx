@@ -220,7 +220,7 @@ export default function ReservationCalendar({
 									(reserved && !canSelectAsCheckout)
 								}
 								onClick={() => handleDayClick(date)}
-								className={`aspect-square rounded-sm border border-transparent p-0.5 text-xs font-semibold transition ${
+								className={`cursor-default aspect-square rounded-sm border border-transparent p-0.5 text-xs font-semibold transition ${
 									reserved
 										? `${selected ? "border-[#385347] ring-2 ring-[#385347]/70" : ""} ${canSelectAsCheckout && selectable && !disabled ? "cursor-pointer" : "cursor-not-allowed"} bg-[#f3ddd3] text-[#a85c43]`
 										: !selectable || disabled

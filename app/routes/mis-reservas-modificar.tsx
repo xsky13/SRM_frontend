@@ -48,7 +48,7 @@ function getReservationStateLabel(state: ReservationState) {
 }
 
 export function meta() {
-	return [{ title: "Modificar reserva | Reservas Moreno" }];
+	return [{ title: "Reprogramar reserva | Reservas Moreno" }];
 }
 
 export default function MisReservasModificarPage() {
@@ -79,7 +79,7 @@ export default function MisReservasModificarPage() {
 	const [dateSelectionError, setDateSelectionError] = useState<string | null>(null);
 
 	useEffect(() => {
-		initMercadoPago("TEST-440e66b5-54b5-49f2-9930-3dd2e1baed8e");
+		initMercadoPago(import.meta.env.VITE_MP_PUBLIC_KEY);
 	}, []);
 
 	useEffect(() => {
@@ -446,7 +446,7 @@ export default function MisReservasModificarPage() {
 							<ChevronLeft />
 							Volver
 						</Link>
-						<h1 className="font-serif text-5xl tracking-tighter text-[#385347]">Modificar reserva</h1>
+						<h1 className="font-serif text-5xl tracking-tighter text-[#385347]">Reprogramar reserva</h1>
 					</div>
 					<span className={statusColors(reservaQuery.data.state) + " rounded-full px-2.5 py-1 text-xs font-semibold"}>
 						{getReservationStateLabel(reservaQuery.data.state)}

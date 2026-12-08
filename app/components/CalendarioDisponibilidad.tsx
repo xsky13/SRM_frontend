@@ -86,7 +86,7 @@ export default function CalendarioDisponibilidad({
 	useBodyScrollLock(true);
 
 	useEffect(() => {
-		initMercadoPago("TEST-440e66b5-54b5-49f2-9930-3dd2e1baed8e");
+		initMercadoPago(import.meta.env.VITE_MP_PUBLIC_KEY);
 	}, []);
 
 	const [month, setMonth] = useState(
