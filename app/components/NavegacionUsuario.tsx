@@ -4,7 +4,7 @@ import api from "~/utils/api";
 import LoadingState from "~/components/LoadingState";
 import { ApiError } from "~/types/ApiError";
 import { UserType, type User } from "~/types/User";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, MenuIcon, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 async function checkAuthentication(): Promise<User | null> {
@@ -140,17 +140,17 @@ export default function NavegacionUsuario() {
 				>
 					<button
 						type="button"
-						className="ui-button ui-button-sm gap-2 sm:hidden"
+						className="sm:hidden mt-2"
 						aria-expanded={isMenuOpen}
 						aria-controls="mobile-navigation"
 						onClick={() => setIsMenuOpen((open) => !open)}
 					>
 						{isMenuOpen ? (
-							<X size={16} />
+							<X size={23} />
 						) : (
-							<ChevronDown size={16} className="transition-transform" />
+							<MenuIcon size={23} className="transition-transform" />
 						)}
-						Menú
+						{/* Menú */}
 					</button>
 
 					<div
