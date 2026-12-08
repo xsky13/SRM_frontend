@@ -10,6 +10,7 @@ import type { Reserva } from "~/types/Reserva";
 import ApartmentLocationMap from "~/components/ApartmentLocationMap";
 import CalendarioDisponibilidad from "~/components/CalendarioDisponibilidad";
 import LoadingState from "~/components/LoadingState";
+import WhatsAppButton from "~/components/WhatsAppButton";
 import { useAuthentication } from "~/components/NavegacionUsuario";
 import api, {
 	AdminReservationDateFilter,
@@ -166,6 +167,7 @@ export default function DepartamentoDetallePage() {
 							>
 								{reservationsQuery.isFetching ? "Cargando disponibilidad..." : "Reservar departamento"}
 							</button>
+							<WhatsAppButton />
 							{reservationsQuery.isError && (
 								<p className="mt-2 text-sm text-red-700" role="alert">
 									No se pudo cargar la disponibilidad.{" "}

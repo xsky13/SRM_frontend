@@ -107,6 +107,11 @@ export async function getApartments(): Promise<DepartamentoData[]> {
     return data;
 }
 
+export async function getWhatsAppNumber(): Promise<string> {
+    const { data } = await api.get<{ phoneNumber: string }>('/api/contact/whatsapp');
+    return data.phoneNumber;
+}
+
 export async function updateUser(user: UpdateUserInput): Promise<void> {
     await api.put('/api/user', user);
 }
