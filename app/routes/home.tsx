@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import api, { resolveImageUrl } from "~/utils/api";
 import type { Departamento } from "~/models/Departamento";
 import LoadingState from "~/components/LoadingState";
-import { ArrowLeft, ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 
 export function meta({}: Route.MetaArgs) {
 	return [
@@ -24,19 +24,7 @@ export default function Home() {
 		queryFn: async () =>
 			await api.get("/api/apartment").then((res) => res.data),
 	});
-	const adminEmailQuery = useQuery<string>({
-		queryKey: ["admin-email"],
-		queryFn: async () =>
-			await api.get<string>("/api/user/admin_email").then((res) => res.data),
-	});
-	const adminPhoneQuery = useQuery<string>({
-		queryKey: ["admin-telefono"],
-		queryFn: async () =>
-			await api.get<string>("/api/user/admin_telefono").then((res) => res.data),
-	});
-
 	const apartments = query.data ?? [];
-	const adminPhoneLink = adminPhoneQuery.data?.replace(/[^\d+]/g, "");
 	const activeFeaturedIndex = apartments.length
 		? featuredIndex % apartments.length
 		: 0;
@@ -189,7 +177,7 @@ export default function Home() {
 			</section>
 
 			{isListing && (
-				<section className="mx-auto max-w-[1440px] px-5 py-16 md:px-10 md:py-24 lg:px-16" id="departamentos">
+				<section className="mx-auto max-w-[1440px] px-5 pt-16 md:px-10 md:pt-24 lg:px-16" id="departamentos">
 					<div className="mb-9 flex flex-col justify-between gap-4 border-b border-[#dddacf] pb-7 md:flex-row md:items-end">
 						<div>
 							<p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#de8061]">Coleccion Moreno</p>
@@ -209,44 +197,6 @@ export default function Home() {
 				</section>
 			)}
 
-			<section id="contacto" className="bg-[#2f493d] text-[#fffdf8]">
-				<div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-14 md:grid-cols-[1fr_auto] md:items-center md:px-10 lg:px-16">
-					<div>
-						<p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#b8c5b8]">Reservas directas</p>
-						<h2 className="font-serif text-[34px] font-normal tracking-[-0.035em] md:text-[42px]">
-							Necesitas ayuda para reservar?
-						</h2>
-					</div>
-					<div className="grid gap-3 sm:grid-cols-2">
-						{adminEmailQuery.data ? (
-							<a href={`mailto:${adminEmailQuery.data}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
-								<Mail size={18} />
-								{adminEmailQuery.data}
-							</a>
-						) : (
-							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
-								<Mail size={18} />
-								{adminEmailQuery.isError
-									? "No se pudo cargar el email."
-									: "Cargando email..."}
-							</p>
-						)}
-						{adminPhoneQuery.data && adminPhoneLink ? (
-							<a href={`tel:${adminPhoneLink}`} className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm transition hover:border-[#b8c5b8]">
-								<Phone size={18} />
-								{adminPhoneQuery.data}
-							</a>
-						) : (
-							<p className="flex min-w-[220px] items-center gap-3 border border-[#718177] px-5 py-4 text-sm">
-								<Phone size={18} />
-								{adminPhoneQuery.isError
-									? "No se pudo cargar el teléfono."
-									: "Cargando teléfono..."}
-							</p>
-						)}
-					</div>
-				</div>
-			</section>
 		</main>
 	);
 }

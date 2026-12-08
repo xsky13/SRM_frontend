@@ -1,5 +1,6 @@
 import {
 	isRouteErrorResponse,
+	Link,
 	Links,
 	Meta,
 	Outlet,
@@ -20,7 +21,9 @@ import "./app.css";
 import { ApiError } from "./types/ApiError";
 import AppLoadingIndicator from "./components/AppLoadingIndicator";
 import NavegacionUsuario from "./components/NavegacionUsuario";
-import { useEffect, useRef } from "react";
+import GlobalFooter from "./components/GlobalFooter";
+import { useEffect, useState } from "react";
+import { ChevronLeft, HomeIcon } from "lucide-react";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -106,19 +109,37 @@ export default function App() {
 			});
 		}
 	}, [location.pathname, location.hash]);
+	const routeSegment = location.pathname.split("/")[1];
+	const showFooter = !["admin", "login", "register", "cuenta"].includes(routeSegment);
+
 	return (
-		<>
+		<div className="flex min-h-screen flex-col">
 			<AppLoadingIndicator />
 			<div className="sticky top-0 w-full z-1500">
 				<NavegacionUsuario />
 			</div>
-			<Outlet />
-		</>
+			<div
+				className={
+					showFooter
+						? "min-h-screen"
+						: "flex flex-1 flex-col [&>*]:flex-1 [&>*]:min-h-0"
+				}
+			>
+				<Outlet />
+			</div>
+			{showFooter && <GlobalFooter />}
+		</div>
 	);
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	const isDev = import.meta.env.DEV;
+	const [canGoBack, setCanGoBack] = useState(false);
+
+	useEffect(() => {
+		const historyIndex = window.history.state?.idx;
+		setCanGoBack(typeof historyIndex === "number" && historyIndex > 0);
+	}, []);
 
 	let message = "Oops!";
 	let details = "Ocurrió un error inesperado de nuestro lado.";
@@ -139,15 +160,40 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	}
 
 	return (
-		<main className="pt-16 p-4 container mx-auto">
-			<h1>{message}</h1>
-			<p className="mt-5">{details}</p>
+		<div className="flex min-h-screen flex-col">
+			<AppLoadingIndicator />
+			<div className="sticky top-0 w-full z-1500">
+				<NavegacionUsuario />
+			</div>
+			<div
+				className={"min-h-screen"}
+			>
+				<main className="mt-10 p-4 container mx-auto">
+					<h1>{message}</h1>
+					<p className="mt-5">{details}</p>
 
-			{stack && (
-				<pre className="w-full p-4 overflow-x-auto">
-					<code>{stack}</code>
-				</pre>
-			)}
-		</main>
+					{canGoBack ? (
+						<button
+							type="button"
+							className="ui-button text-sm px-3 py-1 mt-6 flex items-center gap-1"
+							onClick={() => window.history.back()}
+						>
+							<ChevronLeft size={20} /> Volver
+						</button>
+					) : (
+						<Link to="/" className="ui-button text-sm px-3 py-1 mt-6 inline-flex items-center gap-2">
+							<ChevronLeft size={20} /> Volver a página principal
+						</Link>
+					)}
+
+					{stack && (
+						<pre className="w-full p-4 overflow-x-auto">
+							<code>{stack}</code>
+						</pre>
+					)}
+				</main>
+			</div>
+			<GlobalFooter />
+		</div>
 	);
 }

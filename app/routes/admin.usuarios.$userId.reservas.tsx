@@ -313,7 +313,7 @@ export default function AdminUsuarioReservasPage() {
 						Volver a usuarios
 					</Link>
 					<h2 className="mt-3 font-serif text-4xl tracking-[-0.04em] text-[#385347]">
-						Detalles de {(user.firstName != "" && user.lastName != "") ? `${user.firstName} ${user.lastName}` : <em>{user.email}</em>}
+						Detalles de {(user.name != "" && user.lastName != "") ? `${user.name} ${user.lastName}` : <em>{user.email}</em>}
 					</h2>
 					{user.email != "" && user.telefono != "" && <p className="mt-2 text-sm text-[#68716a]">{user.email} &nbsp;•&nbsp; {user.telefono}</p>}
 					<button
@@ -573,7 +573,7 @@ export default function AdminUsuarioReservasPage() {
 										</div>
 									</td>
 									<td className="px-5 py-4">
-										<div className="flex min-w-40 flex-wrap gap-2">
+										<div className="flex items-center min-w-40 flex-wrap gap-2">
 											{reservation.apartment?.isDeleted || reservation.appUser?.isDeleted ? (
 												<em className="text-xs text-muted-foreground">El departamento o el usuario asociado fue eliminado. No puede modificar esta reserva.</em>
 											) : reservation.state === ReservationState.Cancelled ? (
@@ -654,7 +654,7 @@ export default function AdminUsuarioReservasPage() {
 					summary={`Página ${reservationsPage.pageNumber} de ${reservationsPage.totalPages} · ${reservationsPage.totalRecords} reservas`}
 					onPageChange={(page) => updateSearchParameters({ page })}
 					isDisabled={reservationsQuery.isFetching}
-					ariaLabel={`Paginación de reservas de ${user.name ?? user.firstName}`}
+					ariaLabel={`Paginación de reservas de ${user.name}`}
 				/>
 			)}
 			<AddPaymentModal

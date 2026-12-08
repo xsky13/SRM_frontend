@@ -79,11 +79,16 @@ export default function DepartamentoDetallePage() {
 	const departamento = query.data;
 
 	if (query.isPending) {
-		return <LoadingState label="Cargando departamento..." />;
+		return <LoadingState label="Cargando departamento..." />; 
 	}
 
 	if (!departamento) {
-		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">Departamento no encontrado.</main>;
+		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">
+				<p>No se pudo cargar el departamento.</p>
+				<Link className="ui-text-link" to="/">
+					Volver a página principal
+				</Link>
+			</main>
 	}
 
 	const formattedPrice = `$${departamento.price.toLocaleString("es-AR")}`;

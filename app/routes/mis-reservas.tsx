@@ -125,7 +125,7 @@ export default function MisReservasPage() {
 
 	return (
 		<main className="min-h-screen bg-[#f6f4ee] text-[#202722]">
-			<section className="mx-auto max-w-7xl px-5 py-8 md:px-8">
+			<section className="mx-auto max-w-7xl px-5 pt-8 md:px-8">
 				<div className="mb-8 flex items-end justify-between gap-4">
 					<div>
 						<p className="text-[11px] font-bold uppercase tracking-[.13em] text-[#385347]">
