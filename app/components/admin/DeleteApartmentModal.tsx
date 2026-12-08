@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminReservationsByApartment } from "~/utils/api";
 import { ReservationState } from "~/types/Reserva";
 import { argentinaTodayDateOnly } from "~/utils/dateOnly";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 const RESERVATION_PAGE_SIZE = 100;
 
@@ -22,6 +23,8 @@ export default function DeleteApartmentModal({
   apartmentName,
   isPending,
 }: DeleteApartmentModalProps) {
+  useBodyScrollLock(isOpen);
+
   const reservationsQuery = useQuery({
     queryKey: ["admin-reservations-by-apartment-for-delete", apartmentId],
     queryFn: async () => {
@@ -61,7 +64,12 @@ export default function DeleteApartmentModal({
     hasPendingReservations;
 
   return (
-    <div className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 px-4">
+    <div
+      className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 px-4"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isPending) onClose();
+      }}
+    >
       <section
         role="dialog"
         aria-modal="true"

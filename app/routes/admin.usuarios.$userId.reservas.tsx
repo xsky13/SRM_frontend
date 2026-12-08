@@ -313,9 +313,8 @@ export default function AdminUsuarioReservasPage() {
 						Volver a usuarios
 					</Link>
 					<h2 className="mt-3 font-serif text-4xl tracking-[-0.04em] text-[#385347]">
-						Detalles de {user.name != "" && user.lastName != "" ? `${user.name} ${user.lastName}` : <em>{user.email}</em>}
+						Detalles de {(user.firstName != "" && user.lastName != "") ? `${user.firstName} ${user.lastName}` : <em>{user.email}</em>}
 					</h2>
-					
 					{user.email != "" && user.telefono != "" && <p className="mt-2 text-sm text-[#68716a]">{user.email} &nbsp;•&nbsp; {user.telefono}</p>}
 					<button
 						type="button"
@@ -352,7 +351,7 @@ export default function AdminUsuarioReservasPage() {
 			</div>
 
 			<div className="mb-4 flex flex-wrap items-center gap-3">
-				<span className="text-sm font-semibold text-[#385347]">Departamento:</span>
+				<span className="text-sm font-semibold text-[#385347]">Filtrar reservas por departamento:</span>
 				<button
 					type="button"
 					onClick={() => setIsApartmentPickerOpen(true)}

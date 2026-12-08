@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import type { ReservationDetail } from "~/types/ReservationDetail";
 import formatDate from "~/utils/formatDate";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 type CancelReservationModalProps = {
 	isOpen: boolean;
@@ -17,12 +18,19 @@ export default function CancelReservationModal({
 	reservation,
 	isPending,
 }: CancelReservationModalProps) {
+	useBodyScrollLock(isOpen && reservation !== null);
+
 	if (!isOpen) return null;
 
 	if (!reservation) return toast.error("Hubo un error cargando la reserva. Por favor, intente nuevamente.");
 
 	return (
-		<div className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4">
+		<div
+			className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4"
+			onClick={(event) => {
+				if (event.target === event.currentTarget && !isPending) onClose();
+			}}
+		>
 			<section
 				role="dialog"
 				aria-modal="true"

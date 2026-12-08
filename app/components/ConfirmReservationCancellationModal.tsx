@@ -1,3 +1,5 @@
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
+
 type ConfirmReservationCancellationModalProps = {
   isOpen: boolean;
   isPending: boolean;
@@ -11,10 +13,17 @@ export default function ConfirmReservationCancellationModal({
   onClose,
   onConfirm,
 }: ConfirmReservationCancellationModalProps) {
+  useBodyScrollLock(isOpen);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4">
+    <div
+      className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isPending) onClose();
+      }}
+    >
       <section
         role="dialog"
         aria-modal="true"

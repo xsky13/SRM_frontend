@@ -5,6 +5,7 @@ import type { UserSearchDto } from "~/types/User";
 import PasswordRequirements from "~/components/PasswordRequirements";
 import { updateAdminUserPassword } from "~/utils/api";
 import { validatePassword } from "~/utils/passwordValidation";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 type ChangeAdminUserPasswordModalProps = {
 	user: Pick<UserSearchDto, "id" | "email"> | null;
@@ -18,6 +19,7 @@ export default function ChangeAdminUserPasswordModal({
 	const [newPwd, setNewPwd] = useState("");
 	const [confirmPwd, setConfirmPwd] = useState("");
 	const [submitAttempt, setSubmitAttempt] = useState(false);
+	useBodyScrollLock(user !== null);
 	const passwordValidation = validatePassword(newPwd);
 
 	const mutation = useMutation({
@@ -55,7 +57,12 @@ export default function ChangeAdminUserPasswordModal({
 	}
 
 	return (
-		<div className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4">
+		<div
+			className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4"
+			onClick={(event) => {
+				if (event.target === event.currentTarget && !mutation.isPending) onClose();
+			}}
+		>
 			<section
 				role="dialog"
 				aria-modal="true"

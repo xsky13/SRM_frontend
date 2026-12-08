@@ -8,6 +8,7 @@ import { useAuthentication } from "~/components/NavegacionUsuario";
 import { deleteUser, updateUser, updateUserPassword } from "~/utils/api";
 import { UserType } from "~/types/User";
 import { useFocusError } from "~/hooks/useFocusError";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 import { validatePassword } from "~/utils/passwordValidation";
 
 type AccountForm = {
@@ -52,6 +53,7 @@ export default function EditAccountRoute() {
 	>({});
 	const [passwordSubmitAttempt, setPasswordSubmitAttempt] = useState(0);
 	const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+	useBodyScrollLock(isDeleteConfirmOpen);
 	const passwordValidation = validatePassword(passwordForm.newPwd);
 	const passwordErrors = {
 		oldPwd: passwordForm.oldPwd ? undefined : "Ingresá tu contraseña actual.",
@@ -389,7 +391,14 @@ export default function EditAccountRoute() {
 										</button>
 									</section>
 									{isDeleteConfirmOpen && (
-										<div className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 px-4">
+										<div
+											className="fixed inset-0 z-1600 flex items-center justify-center bg-black/50 px-4"
+											onClick={(event) => {
+												if (event.target === event.currentTarget && !deleteMutation.isPending) {
+													setIsDeleteConfirmOpen(false);
+												}
+											}}
+										>
 											<section
 												role="alertdialog"
 												aria-modal="true"

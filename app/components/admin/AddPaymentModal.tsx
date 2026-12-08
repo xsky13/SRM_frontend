@@ -6,6 +6,7 @@ import { PaymentStatus, type ReservationDetail } from "~/types/ReservationDetail
 import formatDate from "~/utils/formatDate";
 import { ReservationState } from "~/types/Reserva";
 import { differenceInCalendarDays, parseDateOnly } from "~/utils/dateOnly";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 type AddPaymentModalProps = {
 	reservation: ReservationDetail | null;
@@ -18,6 +19,7 @@ export default function AddPaymentModal({
 }: AddPaymentModalProps) {
 	const queryClient = useQueryClient();
 	const [amount, setAmount] = useState("");
+	useBodyScrollLock(Boolean(reservation?.reservationId));
 
 	const mutation = useMutation({
 		mutationFn: ({ id, paymentAmount }: { id: string; paymentAmount: number }) =>
@@ -71,7 +73,12 @@ export default function AddPaymentModal({
 	const fullCost = nightsInReservation * (reservation.apartment?.price || 0);
 
 	return (
-		<div className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4">
+		<div
+			className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4"
+			onClick={(event) => {
+				if (event.target === event.currentTarget && !mutation.isPending) onClose();
+			}}
+		>
 			<section
 				role="dialog"
 				aria-modal="true"

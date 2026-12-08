@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { UserSearchDto } from "~/types/User";
 import { updateAdminUser, type UpdateUserInput } from "~/utils/api";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 type EditUserModalProps = {
 	user: UserSearchDto | null;
@@ -15,6 +16,7 @@ export default function EditUserModal({ user, onClose }: EditUserModalProps) {
 	const [lastName, setLastName] = useState("");
 	const [email, setEmail] = useState("");
 	const [telefono, setTelefono] = useState("");
+	useBodyScrollLock(user !== null);
 
 	const mutation = useMutation({
 		mutationFn: ({ id, input }: { id: string; input: UpdateUserInput }) =>
@@ -54,7 +56,12 @@ export default function EditUserModal({ user, onClose }: EditUserModalProps) {
 	}
 
 	return (
-		<div className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4">
+		<div
+			className="fixed inset-0 z-[1600] flex items-center justify-center bg-black/50 px-4"
+			onClick={(event) => {
+				if (event.target === event.currentTarget && !mutation.isPending) onClose();
+			}}
+		>
 			<section
 				role="dialog"
 				aria-modal="true"

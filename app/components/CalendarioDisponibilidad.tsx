@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 import { ReservationState, type Reserva } from "~/types/Reserva";
 import ReservationCalendar, {
 	hasReservedDateInRange,
@@ -82,6 +83,7 @@ export default function CalendarioDisponibilidad({
 	onClose,
 }: CalendarioDisponibilidadProps) {
 	const navigate = useNavigate();
+	useBodyScrollLock(true);
 
 	useEffect(() => {
 		initMercadoPago("TEST-440e66b5-54b5-49f2-9930-3dd2e1baed8e");

@@ -4,6 +4,7 @@ import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import type { DepartamentoData } from "~/models/Departamento";
 import { getAdminUsers, getApartments, searchAdminUsers } from "~/utils/api";
+import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 15];
 
@@ -25,6 +26,7 @@ export default function ReservationSearchSelectionModal({
   const [apartmentFilter, setApartmentFilter] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  useBodyScrollLock(isOpen);
   const usersQuery = useQuery({
     queryKey: ["admin-reservation-user-picker", pageNumber, pageSize, userSearchQuery],
     queryFn: () =>
@@ -55,7 +57,12 @@ export default function ReservationSearchSelectionModal({
   const title = isUserPicker ? "Seleccionar usuario" : "Seleccionar departamento";
 
   return (
-    <div className="fixed inset-0 z-[1600] flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-8">
+    <div
+      className="fixed inset-0 z-[1600] flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-8"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         role="dialog"
         aria-modal="true"

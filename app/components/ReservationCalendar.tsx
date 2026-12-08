@@ -146,6 +146,13 @@ export default function ReservationCalendar({
 
 	return (
 		<div className={className}>
+			<p className="my-5 tracking-wide " aria-live="polite">
+				{!startDate
+					? "Hacé clic en la fecha de ingreso y luego en la fecha de salida."
+					: !endDate
+						? "Fecha de entrada seleccionada. Ahora elegí la fecha de salida."
+						: "Hacé clic en otra fecha para iniciar una nueva selección."}
+			</p>
 			<div className="mt-3 flex items-center justify-between gap-2">
 				<button
 					type="button"
@@ -237,14 +244,6 @@ export default function ReservationCalendar({
 				)}
 			</div>
 
-			<p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">
-				{!startDate
-					? "Hacé clic en la fecha de ingreso y luego en la fecha de salida."
-					: !endDate
-						? "Fecha de entrada seleccionada. Ahora elegí la fecha de salida."
-						: "Hacé clic en otra fecha para iniciar una nueva selección."}
-			</p>
-
 			<div className="mt-4 flex flex-wrap gap-4 border-t border-[#ece7df] pt-3 text-xs text-[#4d5b55]">
 				{/* <span className="inline-flex items-center gap-1.5">
 					<CircleCheck size={14} className="text-[#6b8b63]" /> Disponible
@@ -262,9 +261,9 @@ export default function ReservationCalendar({
 								<> · {formatPrice(selectedNights * pricePerNight)}</>
 							)}
 						</span>
-						<span className="w-full text-[#68716a]">
+						{/* <span className="w-full text-[#68716a]">
 							La última fecha seleccionada es el día de salida.
-						</span>
+						</span> */}
 					</>
 				)}
 			</div>
