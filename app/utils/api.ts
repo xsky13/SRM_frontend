@@ -108,8 +108,30 @@ export async function getApartments(): Promise<DepartamentoData[]> {
 }
 
 export async function getWhatsAppNumber(): Promise<string> {
-    const { data } = await api.get<{ phoneNumber: string }>('/api/contact/whatsapp');
-    return data.phoneNumber;
+    const { data } = await api.get<unknown>('/api/user/admin_telefono');
+    let phoneNumber: string | undefined;
+
+    if (typeof data === 'string') {
+        phoneNumber = data;
+    } else if (typeof data === 'object' && data !== null) {
+        if ('telefono' in data && typeof data.telefono === 'string') {
+            phoneNumber = data.telefono;
+        }
+        if (
+            (!phoneNumber || !phoneNumber.replace(/\D/g, '')) &&
+            'phoneNumber' in data &&
+            typeof data.phoneNumber === 'string'
+        ) {
+            phoneNumber = data.phoneNumber;
+        }
+    }
+
+    const cleanedPhoneNumber = phoneNumber?.replace(/\D/g, '') ?? '';
+    if (!cleanedPhoneNumber) {
+        throw new Error('La respuesta del servidor no contiene un número de teléfono válido');
+    }
+
+    return cleanedPhoneNumber;
 }
 
 export async function updateUser(user: UpdateUserInput): Promise<void> {

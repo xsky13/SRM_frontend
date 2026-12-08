@@ -8,14 +8,14 @@ export default function WhatsAppButton() {
 		meta: { silent: true },
 	});
 
-	const phoneNumber = phoneNumberQuery.data?.trim();
-	if (phoneNumberQuery.isPending || phoneNumberQuery.isError || !phoneNumber) {
+	const numeroLimpio = phoneNumberQuery.data?.replace(/\D/g, "");
+	if (phoneNumberQuery.isPending || phoneNumberQuery.isError || !numeroLimpio) {
 		return null;
 	}
 
 	return (
 		<a
-			href={`https://wa.me/${phoneNumber}`}
+			href={`https://wa.me/${numeroLimpio}`}
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label="Contactar por WhatsApp"
