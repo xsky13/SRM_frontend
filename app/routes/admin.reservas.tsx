@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RESERVATION_STATE_LABEL } from "~/types/reservationState";
@@ -109,6 +110,106 @@ function getPaymentStatusLabel(status: PaymentStatus) {
 function getReservationStateLabel(state: ReservationState) {
 	// Usa el enum compartido para tipar el índice de las etiquetas de estado.
 	return RESERVATION_STATE_LABEL[state] ?? "Desconocido";
+}
+
+type ReservationActionsProps = {
+	reservation: ReservationDetail;
+	isUncanceling: boolean;
+	onAddPayment: () => void;
+	onCancel: () => void;
+	onUncancel: () => void;
+};
+
+function ReservationActions({
+	reservation,
+	isUncanceling,
+	onAddPayment,
+	onCancel,
+	onUncancel,
+}: ReservationActionsProps) {
+	return (
+		<div className="flex flex-wrap gap-2">
+			{reservation.apartment?.isDeleted || reservation.appUser?.isDeleted ? (
+				<em className="mt-3 inline-block text-xs text-muted-foreground">
+					El apartamento o el usuario al que pertenecía esta reserva ya no existe. No puede modificarla.
+				</em>
+			) : reservation.state === ReservationState.Cancelled ? (
+				reservation.hasConflict ? (
+					<em className="text-xs text-muted-foreground" role="status">
+						No se puede descancelar: las fechas se superponen con una reserva confirmada
+						{reservation.conflictId ? ` (${reservation.conflictId})` : ""}.
+					</em>
+				) : isFutureDateOnly(reservation.checkInDate) ? (
+					<button
+						type="button"
+						disabled={isUncanceling}
+						onClick={onUncancel}
+						className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
+					>
+						{isUncanceling ? "Descancelando..." : "Descancelar"}
+					</button>
+				) : (
+					<em className="text-xs text-muted-foreground">
+						No se puede descancelar una reserva cuya fecha de ingreso ya comenzó.
+					</em>
+				)
+			) : isPastDateOnly(reservation.checkOutDate) ? (
+				<em className="mt-3 inline-block text-xs text-muted-foreground">
+					Esta reserva ya terminó. No puede modificarla.
+				</em>
+			) : (
+				<>
+					{(() => {
+						switch (reservation.state) {
+							case ReservationState.ConfirmedPaymentComplete:
+								return (
+									<em className="mt-3 inline-block text-xs text-muted-foreground">
+										Esta reserva tiene sus pagos completos. No puede agregar pagos.
+									</em>
+								);
+							case ReservationState.PaymentPending:
+								return (
+									<em className="mt-3 inline-block text-xs text-muted-foreground">
+										Esta reserva tiene un pago pendiente. No puede agregar pagos.
+									</em>
+								);
+							default:
+								return reservation.hasConflict ? (
+									<em className="text-xs text-muted-foreground">
+										No se pueden agregar pagos a reservas con conflictos de fecha.
+									</em>
+								) : (
+									<button
+										type="button"
+										onClick={onAddPayment}
+										className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
+											transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2
+											focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 active:scale-95"
+									>
+										Registrar Pago
+									</button>
+								);
+						}
+					})()}
+					{isReservationStartInFuture(reservation.checkInDate) ? (
+						<button
+							type="button"
+							onClick={onCancel}
+							className="rounded-lg bg-red-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm
+								transition hover:bg-red-800 focus:outline-none focus-visible:ring-2
+								focus-visible:ring-red-800/50 focus-visible:ring-offset-2 active:scale-95"
+						>
+							Cancelar
+						</button>
+					) : (
+						<em className="text-xs text-muted-foreground">
+							No se pueden cancelar reservas pasadas o que ya estan comenzando.
+						</em>
+					)}
+				</>
+			)}
+		</div>
+	);
 }
 
 function getUserTypeLabel(userType: UserType) {
@@ -657,7 +758,7 @@ export default function AdminReservasPage() {
 						: `${searchTarget.type === "user" ? "Usuario" : "Departamento seleccionado"}: ${searchTarget.label}`}
 				</p>
 			)}
-			<div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">
+			<div className="hidden overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] md:block">
 				<table className="w-full min-w-[1180px] border-collapse text-left text-sm">
 					<thead className="bg-[#edf2e8] text-[#385347]">
 						<tr>
@@ -898,85 +999,17 @@ export default function AdminReservasPage() {
 											</div>
 										</td>
 										<td className="px-5 py-4">
-											<div className="flex flex-wrap gap-2">
-												{
-													// check if reservation has any deleted parents
-													reservation.apartment?.isDeleted || reservation.appUser?.isDeleted ?
-														<em className="text-xs text-muted-foreground mt-3 inline-block">El apartamento o el usuario al que pertenecía esta reserva ya no existe. No puede modificarla.</em>
-														:
-														reservation.state === ReservationState.Cancelled ?
-															reservation.hasConflict ? (
-																<em className="text-xs text-muted-foreground" role="status">
-																	No se puede descancelar: las fechas se superponen con una reserva confirmada
-																	{reservation.conflictId ? ` (${reservation.conflictId})` : ""}.
-																</em>
-															) : isFutureDateOnly(reservation.checkInDate) ? (
-																<button
-																	type="button"
-																	disabled={uncancelingReservationIds.has(reservation.reservationId)}
-																	onClick={() => {
-																		if (confirm("¿Descancelar esta reserva?")) {
-																			uncancelMutation.mutate(reservation.reservationId);
-																		}
-																	}}
-																	className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c4238] disabled:cursor-not-allowed disabled:opacity-60"
-																>
-																	{uncancelingReservationIds.has(reservation.reservationId)
-																		? "Descancelando..."
-																		: "Descancelar"}
-																</button>
-															) : (
-																<em className="text-xs text-muted-foreground">
-																	No se puede descancelar una reserva cuya fecha de ingreso ya comenzó.
-																</em>
-															)
-														:
-														// check if reservation is in the past
-														isPastDateOnly(reservation.checkOutDate) ?
-															<em className="text-xs text-muted-foreground mt-3 inline-block">Esta reserva ya terminó. No puede modificarla.</em>
-															:
-															<>
-																{
-																	(() => {
-																		switch (reservation.state) {
-																			case ReservationState.ConfirmedPaymentComplete:
-																				return <em className="text-xs text-muted-foreground mt-3 inline-block">Esta reserva tiene sus pagos completos. No puede agregar pagos.</em>
-																			case ReservationState.PaymentPending:
-																				return <em className="text-xs text-muted-foreground mt-3 inline-block">Esta reserva tiene un pago pendiente. No puede agregar pagos.</em>
-																			default:
-																				return reservation.hasConflict ? (
-																					<em className="text-xs text-muted-foreground">No se pueden agregar pagos a reservas con conflictos de fecha.</em>
-																				) : <button
-																					type="button"
-																					onClick={() => setSelectedReservation(reservation)}
-																					className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
-                                   transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2
-                                   focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 active:scale-95"
-																				>
-																					Registrar Pago
-																				</button>
-																		}
-																	})()
-																}
-																{
-																	isReservationStartInFuture(reservation.checkInDate) ?
-																		<button
-																			type="button"
-																			onClick={() => setReservationToCancel(reservation)}
-																			className="rounded-lg bg-red-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm
-									transition hover:bg-red-800 focus:outline-none focus-visible:ring-2
-									focus-visible:ring-red-800/50 focus-visible:ring-offset-2 active:scale-95"
-																		>
-																			Cancelar
-																		</button>
-																		:
-																		<em className="text-muted-foreground text-xs">
-																			No se pueden cancelar reservas pasadas o que ya estan comenzando.
-																		</em>
-																}
-															</>
-												}
-											</div>
+											<ReservationActions
+												reservation={reservation}
+												isUncanceling={uncancelingReservationIds.has(reservation.reservationId)}
+												onAddPayment={() => setSelectedReservation(reservation)}
+												onCancel={() => setReservationToCancel(reservation)}
+												onUncancel={() => {
+													if (confirm("¿Descancelar esta reserva?")) {
+														uncancelMutation.mutate(reservation.reservationId);
+													}
+												}}
+											/>
 										</td>
 									</tr>
 								))}
@@ -1030,6 +1063,247 @@ export default function AdminReservasPage() {
 						)}
 					</tbody>
 				</table>
+			</div>
+
+			<div className="space-y-3 md:hidden">
+				{displayedReservationsQuery.isLoading ? (
+					<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center">
+						<LoadingState
+							variant="inline"
+							label={searchTarget ? "Buscando reservas..." : "Cargando reservas..."}
+							className="w-full"
+						/>
+					</div>
+				) : displayedReservationsQuery.isError ? (
+					<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-red-700">
+						{searchTarget
+							? "No se pudieron buscar las reservas: "
+							: "No se pudieron cargar las reservas: "}
+						{displayedReservationsQuery.error instanceof Error
+							? displayedReservationsQuery.error.message
+							: "Error desconocido"}
+					</div>
+				) : displayedReservations.length === 0 ? (
+					<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-[#68716a]">
+						{stateFilter !== "all"
+							? `No hay reservas con estado ${getReservationStateLabel(stateFilter)} para los criterios seleccionados.`
+							: searchTarget
+								? searchTarget.type === "id"
+									? "No se encontró una reserva con ese ID."
+									: "No se encontraron reservas para la selección."
+								: pageNumber === 1
+									? "No hay reservas registradas"
+									: "No hay reservas en esta página"}
+					</div>
+				) : (
+					<>
+						{activeReservations.map((reservation) => {
+							const userName = reservation.appUser?.usertype === UserType.Guest
+								? "Usuario Guest"
+								: `${reservation.appUser?.firstName ?? reservation.appUser?.name ?? "Usuario no disponible"} ${reservation.appUser?.lastName ?? ""}`.trim();
+
+							return (
+								<details
+									key={reservation.reservationId}
+									className="group rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 text-sm text-[#202722]"
+								>
+									<summary className="flex list-none cursor-pointer flex-wrap items-start justify-between gap-2">
+										<span className="min-w-0">
+											<span className="block font-medium">{formatDate(reservation.checkInDate)}</span>
+											<span className="mt-1 block text-xs text-[#68716a]">
+												hasta {formatDate(reservation.checkOutDate)}
+											</span>
+										</span>
+										<span className="min-w-0 break-words font-semibold text-[#385347]">{userName}</span>
+										<ChevronDown
+											aria-hidden="true"
+											className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+										/>
+									</summary>
+									<div className="mt-4 space-y-4 border-t border-[#ece7df] pt-3">
+										<section>
+											<h3 className="font-semibold text-[#385347]">Departamento</h3>
+											<div className="mt-1 flex items-center gap-3">
+												{reservation.apartment?.coverImgUrl ? (
+													<img
+														src={resolveImageUrl(reservation.apartment.coverImgUrl)}
+														alt=""
+														className="h-14 w-16 shrink-0 rounded object-cover"
+													/>
+												) : (
+													<div
+														aria-hidden="true"
+														className="flex h-14 w-16 shrink-0 items-center justify-center rounded bg-[#edf2e8] text-xs text-[#68716a]"
+													>
+														Sin foto
+													</div>
+												)}
+												<div className="min-w-0">
+													<p className="break-words font-semibold">
+														{reservation.apartment?.name ?? "Departamento no disponible"}
+													</p>
+													<p className="mt-1 break-words text-xs text-[#68716a]">
+														{reservation.apartment?.location ?? reservation.apartmentId}
+													</p>
+													<p className="mt-1 text-xs text-[#68716a]">
+														{formatCurrency(reservation.apartment?.price ?? 0)} / noche
+													</p>
+												</div>
+											</div>
+										</section>
+										<section>
+											<h3 className="font-semibold text-[#385347]">Usuario</h3>
+											{reservation.appUser ? (
+												<dl className="mt-1 space-y-1 text-xs text-[#68716a]">
+													<div>
+														<dt className="inline font-medium text-[#424a44]">Email: </dt>
+														<dd className="inline break-all">{reservation.appUser.email}</dd>
+													</div>
+													<div>
+														<dt className="inline font-medium text-[#424a44]">Teléfono: </dt>
+														<dd className="inline">{reservation.appUser.telefono}</dd>
+													</div>
+													<div className="break-all">
+														<dt className="inline font-medium text-[#424a44]">ID: </dt>
+														<dd className="inline font-mono">{reservation.appUser.id}</dd>
+													</div>
+													<div>
+														<dt className="inline font-medium text-[#424a44]">Tipo: </dt>
+														<dd className="inline">{getUserTypeLabel(reservation.appUser.usertype)}</dd>
+													</div>
+												</dl>
+											) : (
+												<p className="mt-1 break-all font-mono text-xs text-[#68716a]">
+													Id de usuario: {reservation.appUserId}
+												</p>
+											)}
+										</section>
+										<section>
+											<h3 className="font-semibold text-[#385347]">Pagos</h3>
+											<p className="mt-1 text-[#385347]">
+												{formatCurrency(getPaymentsTotal(reservation.payments))}
+												<span className="text-[#68716a]">
+													{" "}pagado de{" "}
+													{formatCurrency(
+														getReservationFullPrice(
+															reservation.checkInDate,
+															reservation.checkOutDate,
+															reservation.apartment?.price ?? 0,
+														),
+													)}
+												</span>
+											</p>
+											{reservation.payments.length > 0 ? (
+												<details className="mt-2">
+													<summary className="cursor-pointer text-xs font-medium text-[#385347] underline decoration-[#d3d0c6] underline-offset-2">
+														Ver {reservation.payments.length}{" "}
+														{reservation.payments.length === 1 ? "pago" : "pagos"}
+													</summary>
+													<ul className="mt-2 space-y-2">
+														{reservation.payments.map((payment) => (
+															<li
+																key={payment.id}
+																className="rounded border border-[#ece7df] bg-white px-2.5 py-2 text-xs"
+															>
+																<div className="flex flex-wrap items-center justify-between gap-3">
+																	<span className="font-semibold text-[#202722]">
+																		{formatCurrency(payment.amount)}
+																	</span>
+																	<span className="break-words text-[#68716a]">
+																		Estado {getPaymentStatusLabel(payment.paymentStatus)}
+																	</span>
+																</div>
+																<p className="mt-1 text-[#68716a]">
+																	{formatPaymentDate(payment.paymentDate)} ·{" "}
+																	{payment.isManual ? "Manual" : "En línea"}
+																	{payment.isSign ? " · Seña" : ""}
+																	{payment.isRefund ? " · Reembolso" : ""}
+																</p>
+															</li>
+														))}
+													</ul>
+												</details>
+											) : (
+												<p className="mt-1 text-xs text-[#68716a]">Sin pagos registrados</p>
+											)}
+										</section>
+										<section>
+											<h3 className="font-semibold text-[#385347]">Estado</h3>
+											<div className="mt-1 flex flex-col items-start gap-2">
+												<span className={statusColors(reservation.state) + " inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"}>
+													{getReservationStateLabel(reservation.state)}
+												</span>
+												{reservation.hasConflict && (
+													<span className="inline-flex whitespace-nowrap rounded-full bg-red-700 px-2.5 py-1 text-xs font-semibold text-white">
+														Reserva no valida por conflictos
+													</span>
+												)}
+											</div>
+										</section>
+										<p className="text-xs italic text-[#68716a]">
+											Creada el {formatDate(reservation.createdAt)}
+										</p>
+									</div>
+									<div className="mt-4 border-t border-[#ece7df] pt-3">
+										<ReservationActions
+											reservation={reservation}
+											isUncanceling={uncancelingReservationIds.has(reservation.reservationId)}
+											onAddPayment={() => setSelectedReservation(reservation)}
+											onCancel={() => setReservationToCancel(reservation)}
+											onUncancel={() => {
+												if (confirm("¿Descancelar esta reserva?")) {
+													uncancelMutation.mutate(reservation.reservationId);
+												}
+											}}
+										/>
+									</div>
+								</details>
+							);
+						})}
+						{deletedReservations.length > 0 && (
+							<details className="rounded-md border border-[#e0ded5] bg-[#f2f0ea] p-4">
+								<summary className="cursor-pointer text-sm font-medium">
+									Reservas asociadas a elementos eliminados ({deletedReservations.length}) — solo como referencia
+								</summary>
+								<div className="mt-3 border-t border-[#e5e2da] pt-3">
+									<p className="mb-2 text-xs leading-relaxed">
+										El departamento o el usuario asociado ya no está disponible. Estas reservas se muestran solo como referencia y no tienen acciones disponibles.
+									</p>
+									<div className="divide-y divide-[#e5e2da]">
+										{deletedReservations.map((reservation) => (
+											<div
+												key={reservation.reservationId}
+												className="flex flex-wrap items-start justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0"
+											>
+												<div>
+													<p className="font-medium">
+														{reservation.apartment?.isDeleted
+															? "Departamento eliminado"
+															: reservation.apartment?.name ?? "Departamento no disponible"}
+													</p>
+													<p className="mt-1 text-xs text-muted-foreground">
+														{reservation.appUser?.isDeleted
+															? "Usuario eliminado"
+															: reservation.appUser?.usertype === UserType.Guest
+																? "Usuario Guest"
+																: `${reservation.appUser?.firstName ?? reservation.appUser?.name ?? "Usuario no disponible"} ${reservation.appUser?.lastName ?? ""}`}
+													</p>
+													<p className="mt-1 text-xs text-[#858980]">
+														{formatDate(reservation.checkInDate)} —{" "}
+														{formatDate(reservation.checkOutDate)}
+													</p>
+												</div>
+												<span className="rounded-full border border-[#e5e2da] px-2.5 py-1 text-xs">
+													{getReservationStateLabel(reservation.state)}
+												</span>
+											</div>
+										))}
+									</div>
+								</div>
+							</details>
+						)}
+					</>
+				)}
 			</div>
 
 			<PaginationControls

@@ -2,6 +2,7 @@ import { useState } from "react";
 import LoadingState from "~/components/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import type { DepartamentoData } from "~/models/Departamento";
 import DeleteApartmentModal from "~/components/admin/DeleteApartmentModal";
@@ -21,6 +22,35 @@ function formatCellValue(value: unknown): string {
     return String(value);
   }
   return JSON.stringify(value);
+}
+
+type ApartmentActionsProps = {
+  apartment: DepartamentoData;
+  onDelete: (apartment: DepartamentoData) => void;
+};
+
+function ApartmentActions({ apartment, onDelete }: ApartmentActionsProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link
+        to={`/admin/departamentos/${apartment.id}/editar`}
+        className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
+                  transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2
+                  focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 active:scale-95"
+      >
+        Editar
+      </Link>
+      <button
+        type="button"
+        onClick={() => onDelete(apartment)}
+        className="rounded-lg px-4 py-1.5 text-sm font-medium text-red-600 transition
+                  hover:bg-red-50 focus:outline-none focus-visible:ring-2
+                  focus-visible:ring-red-400/40 active:scale-95"
+      >
+        Eliminar
+      </button>
+    </div>
+  );
 }
 
 export default function ApartmentTable() {
@@ -52,104 +82,135 @@ export default function ApartmentTable() {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">
-        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-          <thead className="bg-[#edf2e8] text-[#385347]">
-            <tr>
-              {/* {orderedColumns.map((column) => (
-                <th key={column} scope="col" className="px-5 py-4 font-semibold">
-                  {column}
-                </th>
-              ))} */}
-              <th className="px-5 py-4 font-semibold">
-                Imágen principal
-              </th>
-              <th className="px-5 py-4 font-semibold">
-                Nombre
-              </th>
-              <th className="px-5 py-4 font-semibold">
-                Dirección
-              </th>
-              <th className="px-5 py-4 font-semibold">
-                Precio por noche
-              </th>
-              <th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#ece7df] text-[#202722]">
-            {query.isLoading ? (
-              <tr>
-                <td colSpan={orderedColumns.length + 1} className="px-5 py-8 text-center">
-                  <LoadingState
-                    variant="inline"
-                    label="Cargando departamentos..."
-                    className="w-full"
-                  />
-                </td>
-              </tr>
-            ) : query.isError ? (
-              <tr>
-                <td colSpan={orderedColumns.length + 1} className="px-5 py-8 text-center text-red-700">
-                  No se pudieron cargar los departamentos:{" "}
-                  {query.error instanceof Error ? query.error.message : "Error desconocido"}
-                </td>
-              </tr>
-            ) : apartments.length === 0 ? (
-              <tr>
-                <td colSpan={orderedColumns.length + 1} className="px-5 py-8 text-center text-[#68716a]">
-                  No hay departamentos registrados
-                </td>
-              </tr>
-            ) : (
-              apartments.map((apartment, index) => (
-                <tr key={apartment.id ?? index}>
-                  {orderedColumns.map((column) => (
-                    <td
-                      key={column}
-                      className={`px-5 py-4 ${column === "description" ? "max-w-xs truncate" : ""}`}
-                      title={column === "description" ? formatCellValue(apartment[column]) : undefined}
-                    >
-                      {column === "coverImgUrl" ? (
-                        apartment.coverImgUrl ? (
-                          <img
-                            src={resolveImageUrl(apartment.coverImgUrl)}
-                            alt={`Imagen de ${apartment.name}`}
-                            className="h-12 w-16 rounded object-cover"
-                          />
-                        ) : null
-                      ) : (
-                        formatCellValue(apartment[column])
-                      )}
-                    </td>
-                  ))}
-                  <td className="px-5 py-4">
-                    <div className="flex gap-2">
-                      <Link
-                        to={`/admin/departamentos/${apartment.id}/editar`}
-                        className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
-                                  transition hover:bg-[#2c4238] focus:outline-none focus-visible:ring-2
-                                  focus-visible:ring-[#385347]/50 focus-visible:ring-offset-2 active:scale-95"
-                      >
-                        Editar
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => setApartmentToDelete(apartment)}
-                        className="rounded-lg px-4 py-1.5 text-sm font-medium text-red-600 transition
-                                  hover:bg-red-50 focus:outline-none focus-visible:ring-2
-                                  focus-visible:ring-red-400/40 active:scale-95"
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  </td>
+      {query.isLoading ? (
+        <div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center">
+          <LoadingState
+            variant="inline"
+            label="Cargando departamentos..."
+            className="w-full"
+          />
+        </div>
+      ) : query.isError ? (
+        <div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-red-700">
+          No se pudieron cargar los departamentos:{" "}
+          {query.error instanceof Error ? query.error.message : "Error desconocido"}
+        </div>
+      ) : apartments.length === 0 ? (
+        <div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-[#68716a]">
+          No hay departamentos registrados
+        </div>
+      ) : (
+        <>
+          <div className="hidden overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] md:block">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead className="bg-[#edf2e8] text-[#385347]">
+                <tr>
+                  {/* {orderedColumns.map((column) => (
+                    <th key={column} scope="col" className="px-5 py-4 font-semibold">
+                      {column}
+                    </th>
+                  ))} */}
+                  <th className="px-5 py-4 font-semibold">
+                    Imágen principal
+                  </th>
+                  <th className="px-5 py-4 font-semibold">
+                    Nombre
+                  </th>
+                  <th className="px-5 py-4 font-semibold">
+                    Dirección
+                  </th>
+                  <th className="px-5 py-4 font-semibold">
+                    Precio por noche
+                  </th>
+                  <th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody className="divide-y divide-[#ece7df] text-[#202722]">
+                {apartments.map((apartment, index) => (
+                  <tr key={apartment.id ?? index}>
+                    {orderedColumns.map((column) => (
+                      <td
+                        key={column}
+                        className={`px-5 py-4 ${column === "description" ? "max-w-xs truncate" : ""}`}
+                        title={column === "description" ? formatCellValue(apartment[column]) : undefined}
+                      >
+                        {column === "coverImgUrl" ? (
+                          apartment.coverImgUrl ? (
+                            <img
+                              src={resolveImageUrl(apartment.coverImgUrl)}
+                              alt={`Imagen de ${apartment.name}`}
+                              className="h-12 w-16 rounded object-cover"
+                            />
+                          ) : null
+                        ) : (
+                          formatCellValue(apartment[column])
+                        )}
+                      </td>
+                    ))}
+                    <td className="px-5 py-4">
+                      <ApartmentActions
+                        apartment={apartment}
+                        onDelete={setApartmentToDelete}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="space-y-3 md:hidden">
+            {apartments.map((apartment, index) => (
+              <details
+                key={apartment.id ?? index}
+                className="group rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 text-sm text-[#202722]"
+              >
+                <summary className="flex list-none cursor-pointer items-center justify-between gap-3">
+                  <span className="min-w-0 break-words">
+                    <span className="block font-semibold text-[#385347]">{apartment.name}</span>
+                    <span className="mt-1 block text-[#68716a]">
+                      Precio por noche: {formatCellValue(apartment.price)}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <dl className="mt-4 space-y-3 border-t border-[#ece7df] pt-3">
+                  {orderedColumns
+                    .filter((column) => column !== "name" && column !== "price")
+                    .map((column) => (
+                      <div key={column} className="min-w-0">
+                        <dt className="font-medium text-[#385347]">{column}</dt>
+                        <dd className="mt-0.5 break-words text-[#424a44]">
+                          {column === "coverImgUrl" ? (
+                            apartment.coverImgUrl ? (
+                              <img
+                                src={resolveImageUrl(apartment.coverImgUrl)}
+                                alt={`Imagen de ${apartment.name}`}
+                                className="h-24 w-32 rounded object-cover"
+                              />
+                            ) : (
+                              "Sin imagen"
+                            )
+                          ) : (
+                            formatCellValue(apartment[column]) || "—"
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+                <div className="mt-4 border-t border-[#ece7df] pt-3">
+                  <ApartmentActions
+                    apartment={apartment}
+                    onDelete={setApartmentToDelete}
+                  />
+                </div>
+              </details>
+            ))}
+          </div>
+        </>
+      )}
       <DeleteApartmentModal
         isOpen={apartmentToDelete !== null}
         onClose={() => setApartmentToDelete(null)}
