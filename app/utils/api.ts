@@ -28,6 +28,8 @@ export interface UpdateUserInput {
     email: string;
 }
 
+export type SelfUpdateUserInput = Omit<UpdateUserInput, 'email'>;
+
 export interface UpdateUserPasswordInput {
     oldPwd: string;
     newPwd: string;
@@ -134,8 +136,27 @@ export async function getWhatsAppNumber(): Promise<string> {
     return cleanedPhoneNumber;
 }
 
-export async function updateUser(user: UpdateUserInput): Promise<void> {
+export async function updateUser(user: SelfUpdateUserInput): Promise<void> {
     await api.put('/api/user', user);
+}
+
+export async function sendEmailUpdateCode(email: string): Promise<void> {
+    const { data } = await api.put<boolean>('/api/user/email/send-code', {
+        Email: email,
+    });
+    if (!data) {
+        throw new Error('No se pudo enviar el código de verificación.');
+    }
+}
+
+export async function updateUserEmail(email: string, code: string): Promise<void> {
+    const { data } = await api.put<boolean>('/api/user/email/change', {
+        Email: email,
+        Code: code,
+    });
+    if (!data) {
+        throw new Error('El código es inválido o venció.');
+    }
 }
 
 export async function updateAdminUser(

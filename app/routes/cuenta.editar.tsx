@@ -5,7 +5,13 @@ import { toast } from "sonner";
 import LoadingState from "~/components/LoadingState";
 import PasswordRequirements from "~/components/PasswordRequirements";
 import { useAuthentication } from "~/components/NavegacionUsuario";
-import { deleteUser, updateUser, updateUserPassword } from "~/utils/api";
+import {
+	deleteUser,
+	sendEmailUpdateCode,
+	updateUser,
+	updateUserEmail,
+	updateUserPassword,
+} from "~/utils/api";
 import { UserType } from "~/types/User";
 import { useFocusError } from "~/hooks/useFocusError";
 import { useBodyScrollLock } from "~/hooks/useBodyScrollLock";
@@ -15,14 +21,12 @@ type AccountForm = {
 	firstName: string;
 	lastName: string;
 	telefono: string;
-	email: string;
 };
 
 const emptyForm: AccountForm = {
 	firstName: "",
 	lastName: "",
 	telefono: "",
-	email: "",
 };
 
 type PasswordForm = {
@@ -47,6 +51,10 @@ export default function EditAccountRoute() {
 	const navigate = useNavigate();
 	const authQuery = useAuthentication();
 	const [form, setForm] = useState<AccountForm>(emptyForm);
+	const [email, setEmail] = useState("");
+	const [emailCode, setEmailCode] = useState("");
+	const [emailCodeSent, setEmailCodeSent] = useState(false);
+	const [emailUpdated, setEmailUpdated] = useState(false);
 	const [passwordForm, setPasswordForm] = useState<PasswordForm>(emptyPasswordForm);
 	const [passwordTouched, setPasswordTouched] = useState<
 		Partial<Record<keyof PasswordForm, boolean>>
@@ -77,7 +85,6 @@ export default function EditAccountRoute() {
 			firstName: authQuery.data.name,
 			lastName: authQuery.data.lastName,
 			telefono: authQuery.data.telefono,
-			email: authQuery.data.email,
 		});
 	}, [authQuery.data]);
 
@@ -115,9 +122,55 @@ export default function EditAccountRoute() {
 		},
 	});
 
+	const sendEmailCodeMutation = useMutation({
+		mutationFn: sendEmailUpdateCode,
+		meta: { silent: true },
+		onSuccess: () => {
+			setEmailCode("");
+			setEmailCodeSent(true);
+			toast.success("Código enviado. Revisá tu email.");
+		},
+		onError: (error) => {
+			toast.error(error instanceof Error ? error.message : "No se pudo enviar el código.");
+		},
+	});
+
+	const changeEmailMutation = useMutation({
+		mutationFn: ({ email: nextEmail, code }: { email: string; code: string }) =>
+			updateUserEmail(nextEmail, code),
+		meta: { silent: true },
+		onSuccess: async () => {
+			setEmailUpdated(true);
+			setEmailCodeSent(false);
+			setEmailCode("");
+			await queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+			toast.success("Tu correo electrónico se actualizó correctamente.");
+		},
+		onError: (error) => {
+			toast.error(error instanceof Error ? error.message : "No se pudo actualizar el correo electrónico.");
+		},
+	});
+
 	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		mutation.mutate(form);
+	}
+
+	function handleSendEmailCode(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		sendEmailCodeMutation.mutate(email.trim());
+	}
+
+	function handleChangeEmail(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		changeEmailMutation.mutate({ email: email.trim(), code: emailCode.trim() });
+	}
+
+	function updateEmail(value: string) {
+		setEmail(value);
+		setEmailCode("");
+		setEmailCodeSent(false);
+		setEmailUpdated(false);
 	}
 
 	function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
@@ -246,23 +299,6 @@ export default function EditAccountRoute() {
 									/>
 								</label>
 
-								<label className="block text-sm text-[#385347]" htmlFor="account-email">
-									<span className="mb-1.5 block font-semibold">Correo electrónico</span>
-									<input
-										id="account-email"
-										className={"text-field"}
-										name="email"
-										type="email"
-										autoComplete="email"
-										required
-										value={form.email}
-										onChange={(event) =>
-											setForm((current) => ({ ...current, email: event.target.value }))
-										}
-										disabled={mutation.isPending}
-									/>
-								</label>
-
 								<div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
 									<Link to="/" className="ui-button ui-button-md">
 										Cancelar
@@ -276,6 +312,78 @@ export default function EditAccountRoute() {
 									</button>
 								</div>
 							</form>
+
+							<section className="mt-10 border-t border-[#e0ded5] pt-6">
+								<h3 className="font-serif text-2xl font-normal text-[#385347]">
+									Actualizar correo electrónico
+								</h3>
+								<p className="mt-2 text-sm leading-6 text-[#68716a]">
+									Tu correo actual es <strong>{authQuery.data.email}</strong>. Para cambiarlo, verificá el nuevo correo con el código que te enviaremos.
+								</p>
+								{emailUpdated ? (
+									<p role="status" className="mt-5 rounded-md border border-[#c6d8c8] bg-[#f0f7f0] px-4 py-3 text-sm font-medium text-[#385347]">
+										Tu correo electrónico se actualizó correctamente a {email}.
+									</p>
+								) : (
+									<form onSubmit={emailCodeSent ? handleChangeEmail : handleSendEmailCode} className="mt-5 space-y-4">
+										<label className="block text-sm text-[#385347]" htmlFor="account-new-email">
+											<span className="mb-1.5 block font-semibold">Nuevo correo electrónico</span>
+											<input
+												id="account-new-email"
+												className="text-field"
+												name="newEmail"
+												type="email"
+												autoComplete="email"
+												required
+												value={email}
+												onChange={(event) => updateEmail(event.target.value)}
+												disabled={sendEmailCodeMutation.isPending || changeEmailMutation.isPending}
+											/>
+										</label>
+										{emailCodeSent && (
+											<label className="block text-sm text-[#385347]" htmlFor="account-email-code">
+												<span className="mb-1.5 block font-semibold">Código de verificación</span>
+												<input
+													id="account-email-code"
+													className="text-field"
+													name="emailCode"
+													type="text"
+													autoComplete="one-time-code"
+													required
+													value={emailCode}
+													onChange={(event) => setEmailCode(event.target.value)}
+													disabled={changeEmailMutation.isPending}
+												/>
+											</label>
+										)}
+										<div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+											{emailCodeSent && (
+												<button
+													type="button"
+													onClick={() => sendEmailCodeMutation.mutate(email.trim())}
+													disabled={sendEmailCodeMutation.isPending || changeEmailMutation.isPending}
+													className="ui-button ui-button-md"
+												>
+													{sendEmailCodeMutation.isPending ? "Enviando..." : "Reenviar código"}
+												</button>
+											)}
+											<button
+												type="submit"
+												disabled={sendEmailCodeMutation.isPending || changeEmailMutation.isPending}
+												className="ui-button ui-button-md border-[#385347] bg-[#385347] text-white hover:border-[#2c4238] hover:bg-[#2c4238] hover:text-white"
+											>
+												{sendEmailCodeMutation.isPending
+													? "Enviando..."
+													: changeEmailMutation.isPending
+														? "Verificando..."
+														: emailCodeSent
+															? "Confirmar correo"
+															: "Enviar código"}
+											</button>
+										</div>
+									</form>
+								)}
+							</section>
 
 							<section className="mt-10 border-t border-[#e0ded5] pt-6">
 								<h3 className="font-serif text-2xl font-normal text-[#385347]">
