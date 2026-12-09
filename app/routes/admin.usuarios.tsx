@@ -11,7 +11,7 @@ import {
 	getAdminUsers,
 	searchAdminUsers,
 } from "~/utils/api";
-import { SquareArrowOutUpRight } from "lucide-react";
+import { ChevronDown, SquareArrowOutUpRight } from "lucide-react";
 import { userPillColor } from "~/types/pills";
 
 export function meta() {
@@ -36,6 +36,41 @@ function getUserTypeLabel(userType: User["usertype"]) {
 		default:
 			return `Desconocido (${userType})`;
 	}
+}
+
+type UserActionsProps = {
+	user: UserSearchDto;
+	onEdit: () => void;
+	onChangePassword: () => void;
+};
+
+function UserActions({ user, onEdit, onChangePassword }: UserActionsProps) {
+	return (
+		<div className="flex flex-wrap gap-2">
+			<button
+				type="button"
+				onClick={onEdit}
+				className="rounded-md bg-[#385347] px-3 py-1.5 font-semibold text-white transition hover:bg-[#2c4238]"
+			>
+				Editar
+			</button>
+			<button
+				type="button"
+				onClick={onChangePassword}
+				className="rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+			>
+				Cambiar contraseña
+			</button>
+			<Link
+				to={`/admin/usuarios/${encodeURIComponent(user.id)}/detalle`}
+				className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
+				target="_blank"
+			>
+				Ver detalles de usuario
+				<SquareArrowOutUpRight size={16} />
+			</Link>
+		</div>
+	);
 }
 
 export default function AdminUsuariosPage() {
@@ -231,91 +266,139 @@ export default function AdminUsuariosPage() {
 					</button>
 				)}
 			</form>
-			<em className="mb-3 inline-block text-sm text-muted-foreground">
-				Puede haber más información en la tabla. Desplazese hacia la derecha en la tabla para ver acciones y mas resultados
-			</em>
-
-			<div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">
-				<table className="w-full min-w-[900px] border-collapse text-left text-sm">
-					<thead className="bg-[#edf2e8] text-[#385347]">
-						<tr>
-							<th scope="col" className="px-5 py-4 font-semibold">Nombre</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Apellido</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Email</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Teléfono</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Tipo</th>
-							<th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-[#ece7df] text-[#202722]">
-						{usersQuery.isLoading ? (
+			<div className="@container">
+				<div className="hidden overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] @[920px]:block">
+					<table className="w-full min-w-[900px] border-collapse text-left text-sm">
+						<thead className="bg-[#edf2e8] text-[#385347]">
 							<tr>
-								<td colSpan={6} className="px-5 py-8 text-center">
-									<LoadingState
-										variant="inline"
-										label="Cargando usuarios..."
-										className="w-full"
-									/>
-								</td>
+								<th scope="col" className="px-5 py-4 font-semibold">Nombre</th>
+								<th scope="col" className="px-5 py-4 font-semibold">Apellido</th>
+								<th scope="col" className="px-5 py-4 font-semibold">Email</th>
+								<th scope="col" className="px-5 py-4 font-semibold">Teléfono</th>
+								<th scope="col" className="px-5 py-4 font-semibold">Tipo</th>
+								<th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
 							</tr>
-						) : usersQuery.isError ? (
-							<tr>
-								<td colSpan={6} className="px-5 py-8 text-center text-red-700">
-									No se pudieron cargar los usuarios:{" "}
-									{usersQuery.error instanceof Error
-										? usersQuery.error.message
-										: "Error desconocido"}
-								</td>
-							</tr>
-						) : users.length === 0 ? (
-							<tr>
-								<td colSpan={6} className="px-5 py-8 text-center text-[#68716a]">
-									{isSearchActive
-										? "No se encontraron usuarios para esa búsqueda"
-										: "No hay usuarios registrados"}
-								</td>
-							</tr>
-						) : (
-							users.map((user) => (
-								<tr key={user.id}>
-									<td className="px-5 py-4">{user.name}</td>
-									<td className="px-5 py-4">{user.lastName}</td>
-									<td className="px-5 py-4">{user.email}</td>
-									<td className="px-5 py-4">{user.telefono}</td>
-									<td className="px-5 py-4">
-										<span className={userPillColor(user.usertype)}>{getUserTypeLabel(user.usertype)}</span>
-									</td>
-									<td className="px-5 py-4">
-										<div className="flex flex-wrap gap-2">
-											<button
-												type="button"
-												onClick={() => setUserToEdit(user)}
-												className="rounded-md bg-[#385347] px-3 py-1.5 font-semibold text-white transition hover:bg-[#2c4238]"
-											>
-												Editar
-											</button>
-											<button
-												type="button"
-												onClick={() => setUserToChangePassword(user)}
-												className="rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
-											>
-												Cambiar contraseña
-											</button>
-											<Link
-												to={`/admin/usuarios/${encodeURIComponent(user.id)}/detalle`}
-												className="inline-flex gap-2 rounded-md border border-[#d8d5ca] px-3 py-1.5 font-semibold text-[#385347] transition hover:bg-[#edf2e8]"
-												target="_blank"
-											>
-												Ver detalles de usuario
-												<SquareArrowOutUpRight size={16} />
-											</Link>
-										</div>
+						</thead>
+						<tbody className="divide-y divide-[#ece7df] text-[#202722]">
+							{usersQuery.isLoading ? (
+								<tr>
+									<td colSpan={6} className="px-5 py-8 text-center">
+										<LoadingState
+											variant="inline"
+											label="Cargando usuarios..."
+											className="w-full"
+										/>
 									</td>
 								</tr>
-							))
-						)}
-					</tbody>
-				</table>
+							) : usersQuery.isError ? (
+								<tr>
+									<td colSpan={6} className="px-5 py-8 text-center text-red-700">
+										No se pudieron cargar los usuarios:{" "}
+										{usersQuery.error instanceof Error
+											? usersQuery.error.message
+											: "Error desconocido"}
+									</td>
+								</tr>
+							) : users.length === 0 ? (
+								<tr>
+									<td colSpan={6} className="px-5 py-8 text-center text-[#68716a]">
+										{isSearchActive
+											? "No se encontraron usuarios para esa búsqueda"
+											: "No hay usuarios registrados"}
+									</td>
+								</tr>
+							) : (
+								users.map((user) => (
+									<tr key={user.id}>
+										<td className="px-5 py-4">{user.name}</td>
+										<td className="px-5 py-4">{user.lastName}</td>
+										<td className="px-5 py-4">{user.email}</td>
+										<td className="px-5 py-4">{user.telefono}</td>
+										<td className="px-5 py-4">
+											<span className={userPillColor(user.usertype)}>{getUserTypeLabel(user.usertype)}</span>
+										</td>
+										<td className="px-5 py-4">
+											<UserActions
+												user={user}
+												onEdit={() => setUserToEdit(user)}
+												onChangePassword={() => setUserToChangePassword(user)}
+											/>
+										</td>
+									</tr>
+								))
+							)}
+						</tbody>
+					</table>
+				</div>
+				<div className="space-y-3 @[920px]:hidden">
+					{usersQuery.isLoading ? (
+						<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center">
+							<LoadingState
+								variant="inline"
+								label="Cargando usuarios..."
+								className="w-full"
+							/>
+						</div>
+					) : usersQuery.isError ? (
+						<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-red-700">
+							No se pudieron cargar los usuarios:{" "}
+							{usersQuery.error instanceof Error
+								? usersQuery.error.message
+								: "Error desconocido"}
+						</div>
+					) : users.length === 0 ? (
+						<div className="rounded-md border border-[#e0ded5] bg-[#fffdf9] px-5 py-8 text-center text-[#68716a]">
+							{isSearchActive
+								? "No se encontraron usuarios para esa búsqueda"
+								: "No hay usuarios registrados"}
+						</div>
+					) : (
+						users.map((user) => (
+							<details
+								key={user.id}
+								className="group rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 text-sm text-[#202722]"
+							>
+								<summary className="flex list-none cursor-pointer items-center justify-between gap-3">
+									<span className="min-w-0 break-words">
+										<span className="block font-semibold text-[#385347]">
+											{user.name} {user.lastName}
+										</span>
+										<span className="mt-1 block break-all text-[#68716a]">
+											{user.email}
+										</span>
+									</span>
+									<ChevronDown
+										aria-hidden="true"
+										className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+									/>
+								</summary>
+								<dl className="mt-4 space-y-3 border-t border-[#ece7df] pt-3">
+									<div>
+										<dt className="font-medium text-[#385347]">Teléfono</dt>
+										<dd className="mt-0.5 break-words text-[#424a44]">
+											{user.telefono || "—"}
+										</dd>
+									</div>
+									<div>
+										<dt className="font-medium text-[#385347]">Tipo</dt>
+										<dd className="mt-1">
+											<span className={userPillColor(user.usertype)}>
+												{getUserTypeLabel(user.usertype)}
+											</span>
+										</dd>
+									</div>
+								</dl>
+								<div className="mt-4 border-t border-[#ece7df] pt-3">
+									<UserActions
+										user={user}
+										onEdit={() => setUserToEdit(user)}
+										onChangePassword={() => setUserToChangePassword(user)}
+									/>
+								</div>
+							</details>
+						))
+					)}
+				</div>
 			</div>
 
 			{usersPage && usersPage.totalRecords > 0 && (

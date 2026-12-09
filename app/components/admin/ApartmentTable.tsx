@@ -101,113 +101,115 @@ export default function ApartmentTable() {
         </div>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] md:block">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-              <thead className="bg-[#edf2e8] text-[#385347]">
-                <tr>
-                  {/* {orderedColumns.map((column) => (
-                    <th key={column} scope="col" className="px-5 py-4 font-semibold">
-                      {column}
+          <div className="@container">
+            <div className="hidden overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9] @[800px]:block">
+              <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                <thead className="bg-[#edf2e8] text-[#385347]">
+                  <tr>
+                    {/* {orderedColumns.map((column) => (
+                      <th key={column} scope="col" className="px-5 py-4 font-semibold">
+                        {column}
+                      </th>
+                    ))} */}
+                    <th className="px-5 py-4 font-semibold">
+                      Imágen principal
                     </th>
-                  ))} */}
-                  <th className="px-5 py-4 font-semibold">
-                    Imágen principal
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Nombre
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Dirección
-                  </th>
-                  <th className="px-5 py-4 font-semibold">
-                    Precio por noche
-                  </th>
-                  <th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ece7df] text-[#202722]">
-                {apartments.map((apartment, index) => (
-                  <tr key={apartment.id ?? index}>
-                    {orderedColumns.map((column) => (
-                      <td
-                        key={column}
-                        className={`px-5 py-4 ${column === "description" ? "max-w-xs truncate" : ""}`}
-                        title={column === "description" ? formatCellValue(apartment[column]) : undefined}
-                      >
-                        {column === "coverImgUrl" ? (
-                          apartment.coverImgUrl ? (
-                            <img
-                              src={resolveImageUrl(apartment.coverImgUrl)}
-                              alt={`Imagen de ${apartment.name}`}
-                              className="h-12 w-16 rounded object-cover"
-                            />
-                          ) : null
-                        ) : (
-                          formatCellValue(apartment[column])
-                        )}
-                      </td>
-                    ))}
-                    <td className="px-5 py-4">
-                      <ApartmentActions
-                        apartment={apartment}
-                        onDelete={setApartmentToDelete}
-                      />
-                    </td>
+                    <th className="px-5 py-4 font-semibold">
+                      Nombre
+                    </th>
+                    <th className="px-5 py-4 font-semibold">
+                      Dirección
+                    </th>
+                    <th className="px-5 py-4 font-semibold">
+                      Precio por noche
+                    </th>
+                    <th scope="col" className="px-5 py-4 font-semibold">Acciones</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="space-y-3 md:hidden">
-            {apartments.map((apartment, index) => (
-              <details
-                key={apartment.id ?? index}
-                className="group rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 text-sm text-[#202722]"
-              >
-                <summary className="flex list-none cursor-pointer items-center justify-between gap-3">
-                  <span className="min-w-0 break-words">
-                    <span className="block font-semibold text-[#385347]">{apartment.name}</span>
-                    <span className="mt-1 block text-[#68716a]">
-                      Precio por noche: {formatCellValue(apartment.price)}
-                    </span>
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
-                  />
-                </summary>
-                <dl className="mt-4 space-y-3 border-t border-[#ece7df] pt-3">
-                  {orderedColumns
-                    .filter((column) => column !== "name" && column !== "price")
-                    .map((column) => (
-                      <div key={column} className="min-w-0">
-                        <dt className="font-medium text-[#385347]">{column}</dt>
-                        <dd className="mt-0.5 break-words text-[#424a44]">
+                </thead>
+                <tbody className="divide-y divide-[#ece7df] text-[#202722]">
+                  {apartments.map((apartment, index) => (
+                    <tr key={apartment.id ?? index}>
+                      {orderedColumns.map((column) => (
+                        <td
+                          key={column}
+                          className={`px-5 py-4 ${column === "description" ? "max-w-xs truncate" : ""}`}
+                          title={column === "description" ? formatCellValue(apartment[column]) : undefined}
+                        >
                           {column === "coverImgUrl" ? (
                             apartment.coverImgUrl ? (
                               <img
                                 src={resolveImageUrl(apartment.coverImgUrl)}
                                 alt={`Imagen de ${apartment.name}`}
-                                className="h-24 w-32 rounded object-cover"
+                                className="h-12 w-16 rounded object-cover"
                               />
-                            ) : (
-                              "Sin imagen"
-                            )
+                            ) : null
                           ) : (
-                            formatCellValue(apartment[column]) || "—"
+                            formatCellValue(apartment[column])
                           )}
-                        </dd>
-                      </div>
-                    ))}
-                </dl>
-                <div className="mt-4 border-t border-[#ece7df] pt-3">
-                  <ApartmentActions
-                    apartment={apartment}
-                    onDelete={setApartmentToDelete}
-                  />
-                </div>
-              </details>
-            ))}
+                        </td>
+                      ))}
+                      <td className="px-5 py-4">
+                        <ApartmentActions
+                          apartment={apartment}
+                          onDelete={setApartmentToDelete}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="space-y-3 @[800px]:hidden">
+              {apartments.map((apartment, index) => (
+                <details
+                  key={apartment.id ?? index}
+                  className="group rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 text-sm text-[#202722]"
+                >
+                  <summary className="flex list-none cursor-pointer items-center justify-between gap-3">
+                    <span className="min-w-0 break-words">
+                      <span className="block font-semibold text-[#385347]">{apartment.name}</span>
+                      <span className="mt-1 block text-[#68716a]">
+                        Precio por noche: {formatCellValue(apartment.price)}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <dl className="mt-4 space-y-3 border-t border-[#ece7df] pt-3">
+                    {orderedColumns
+                      .filter((column) => column !== "name" && column !== "price")
+                      .map((column) => (
+                        <div key={column} className="min-w-0">
+                          <dt className="font-medium text-[#385347]">{column}</dt>
+                          <dd className="mt-0.5 break-words text-[#424a44]">
+                            {column === "coverImgUrl" ? (
+                              apartment.coverImgUrl ? (
+                                <img
+                                  src={resolveImageUrl(apartment.coverImgUrl)}
+                                  alt={`Imagen de ${apartment.name}`}
+                                  className="h-24 w-32 rounded object-cover"
+                                />
+                              ) : (
+                                "Sin imagen"
+                              )
+                            ) : (
+                              formatCellValue(apartment[column]) || "—"
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                  </dl>
+                  <div className="mt-4 border-t border-[#ece7df] pt-3">
+                    <ApartmentActions
+                      apartment={apartment}
+                      onDelete={setApartmentToDelete}
+                    />
+                  </div>
+                </details>
+              ))}
+            </div>
           </div>
         </>
       )}
