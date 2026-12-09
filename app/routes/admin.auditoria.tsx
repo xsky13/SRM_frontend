@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
@@ -22,82 +22,160 @@ const AUDIT_ENTITY_TYPES = [
 ] as const;
 
 type DatePart = "year" | "month" | "day" | "hour";
-type DateFilterKey = "afterDate" | "beforeDate";
+type DateFilterPrefix = "after" | "before";
+type AuditDateParts = Record<DatePart, string>;
 
 type AuditDateTimeFilterProps = {
 	label: string;
-	date: Date;
-	isActive: boolean;
-	onChange: (date: Date) => void;
+	parts: AuditDateParts;
+	onChange: (part: DatePart, value: string) => void;
 	onClear: () => void;
 };
 
+const MONTH_NAMES = Array.from({ length: 12 }, (_, index) =>
+	new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date(2020, index, 1)),
+);
+
+function getDateParts(searchParams: URLSearchParams, prefix: DateFilterPrefix): AuditDateParts {
+	return {
+		year: searchParams.get(`${prefix}Year`) ?? "",
+		month: searchParams.get(`${prefix}Month`) ?? "",
+		day: searchParams.get(`${prefix}Day`) ?? "",
+		hour: searchParams.get(`${prefix}Hour`) ?? "",
+	};
+}
+
+function getDateFromParts(parts: AuditDateParts): Date | null {
+	if (Object.values(parts).some((value) => !value)) return null;
+
+	const year = Number(parts.year);
+	const month = Number(parts.month);
+	const day = Number(parts.day);
+	const hour = Number(parts.hour);
+	if (
+		!Number.isInteger(year) ||
+		!Number.isInteger(month) ||
+		!Number.isInteger(day) ||
+		!Number.isInteger(hour) ||
+		month < 1 ||
+		month > 12 ||
+		hour < 0 ||
+		hour > 23
+	) {
+		return null;
+	}
+
+	const date = new Date(year, month - 1, day, hour);
+	if (
+		date.getFullYear() !== year ||
+		date.getMonth() !== month - 1 ||
+		date.getDate() !== day ||
+		date.getHours() !== hour
+	) {
+		return null;
+	}
+
+	return date;
+}
+
+function hasDateParts(parts: AuditDateParts) {
+	return Object.values(parts).some(Boolean);
+}
+
 function AuditDateTimeFilter({
 	label,
-	date,
-	isActive,
+	parts,
 	onChange,
 	onClear,
 }: AuditDateTimeFilterProps) {
-	const selectedYear = date.getFullYear();
-	const selectedMonth = date.getMonth() + 1;
-	const selectedDay = date.getDate();
-	const selectedHour = date.getHours();
 	const currentYear = new Date().getFullYear();
-	const firstYear = Math.min(currentYear - 20, selectedYear);
-	const lastYear = Math.max(currentYear + 1, selectedYear);
-	const years = Array.from(
-		{ length: lastYear - firstYear + 1 },
-		(_, index) => firstYear + index,
-	);
-	const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
-	const monthNames = Array.from({ length: 12 }, (_, index) =>
-		new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date(2020, index, 1)),
-	);
-
-	function changePart(part: DatePart, value: number) {
-		const year = part === "year" ? value : selectedYear;
-		const month = part === "month" ? value : selectedMonth;
-		const day = part === "day" ? value : selectedDay;
-		const hour = part === "hour" ? value : selectedHour;
-		const maxDay = new Date(year, month, 0).getDate();
-		onChange(new Date(year, month - 1, Math.min(day, maxDay), hour));
+	const selectedYear = Number(parts.year);
+	const selectedMonth = Number(parts.month);
+	const selectedDay = Number(parts.day);
+	const years = Array.from({ length: 22 }, (_, index) => currentYear - 20 + index).reverse();
+	if (parts.year && Number.isInteger(selectedYear) && !years.includes(selectedYear)) {
+		years.push(selectedYear);
+		years.sort((a, b) => a - b);
 	}
-
-	function select(labelText: string, value: number, options: number[], format: (option: number) => string, part: DatePart) {
-		return (
-			<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
-				<span>{labelText}</span>
-				<select
-					value={value}
-					onChange={(event) => changePart(part, Number(event.target.value))}
-					className="min-w-0 rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-2 py-2 text-sm text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347]"
-				>
-					{options.map((option) => (
-						<option key={option} value={option}>{format(option)}</option>
-					))}
-				</select>
-			</label>
-		);
-	}
+	const daysInMonth =
+		parts.year && parts.month ? new Date(selectedYear, selectedMonth, 0).getDate() : 0;
+	const date = getDateFromParts(parts);
+	const isActive = hasDateParts(parts);
+	const selectClassName =
+		"min-w-0 rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-2 py-2 text-sm text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347] disabled:cursor-not-allowed disabled:opacity-50";
 
 	return (
 		<fieldset className="rounded-md border border-[#e0ded5] p-3">
 			<legend className="px-1 text-sm font-semibold text-[#385347]">{label}</legend>
 			<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-				{select("Año", selectedYear, years, String, "year")}
-				{select("Mes", selectedMonth, Array.from({ length: 12 }, (_, index) => index + 1), (month) => monthNames[month - 1], "month")}
-				{select("Día", selectedDay, Array.from({ length: daysInMonth }, (_, index) => index + 1), String, "day")}
-				{select("Hora", selectedHour, Array.from({ length: 24 }, (_, index) => index), (hour) => `${String(hour).padStart(2, "0")}:00`, "hour")}
+				<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
+					<span>Año</span>
+					<select
+						value={parts.year}
+						onChange={(event) => onChange("year", event.target.value)}
+						className={selectClassName}
+					>
+						<option value="">Seleccionar año</option>
+						{years.map((year) => <option key={year} value={year}>{year}</option>)}
+					</select>
+				</label>
+				<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
+					<span>Mes</span>
+					<select
+						value={parts.month}
+						disabled={!parts.year}
+						onChange={(event) => onChange("month", event.target.value)}
+						className={`${selectClassName} capitalize`}
+					>
+						<option value="">Seleccionar mes</option>
+						{MONTH_NAMES.map((month, index) => (
+							<option key={month} value={index + 1}>{month}</option>
+						))}
+					</select>
+				</label>
+				<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
+					<span>Día</span>
+					<select
+						value={parts.day}
+						disabled={!parts.year || !parts.month}
+						onChange={(event) => onChange("day", event.target.value)}
+						className={selectClassName}
+					>
+						<option value="">Seleccionar día</option>
+						{Array.from({ length: daysInMonth }, (_, index) => index + 1).map((day) => (
+							<option key={day} value={day}>{day}</option>
+						))}
+					</select>
+				</label>
+				<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
+					<span>Hora</span>
+					<select
+						value={parts.hour}
+						disabled={!parts.year || !parts.month || !parts.day}
+						onChange={(event) => onChange("hour", event.target.value)}
+						className={selectClassName}
+					>
+						<option value="">Seleccionar hora</option>
+						{Array.from({ length: 24 }, (_, hour) => hour).map((hour) => (
+							<option key={hour} value={hour}>
+								{String(hour).padStart(2, "0")}:00
+							</option>
+						))}
+					</select>
+				</label>
 			</div>
 			<div className="mt-2 flex items-center justify-between gap-2">
 				<p className="text-xs text-[#68716a]">
-					{date.toLocaleString("es-AR", {
-						year: "numeric",
-						month: "2-digit",
-						day: "2-digit",
-						hour: "2-digit",
-					})}
+					{date
+						? `Filtro activo: ${date.toLocaleString("es-AR", {
+								year: "numeric",
+								month: "2-digit",
+								day: "2-digit",
+								hour: "2-digit",
+							})}`
+						: isActive
+							? "Completá año, mes, día y hora para aplicar este filtro."
+							: "Sin filtro: se muestran registros de cualquier fecha."}
 				</p>
 				{isActive && (
 					<button
@@ -146,25 +224,32 @@ function formatChanges(changes: string) {
 
 export default function AdminAuditoriaPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [defaultDate] = useState(() => new Date());
 	const pageParam = Number(searchParams.get("page"));
 	const pageNumber = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 	const pageSizeParam = Number(searchParams.get("pageSize"));
 	const pageSize = PAGE_SIZE_OPTIONS.includes(pageSizeParam) ? pageSizeParam : 25;
 	const action = searchParams.get("action") ?? "";
 	const entityType = searchParams.get("entityType") ?? "";
-	const afterDateParam = searchParams.get("afterDate");
-	const beforeDateParam = searchParams.get("beforeDate");
-	const afterDate = parseDateFilter(afterDateParam) ?? defaultDate;
-	const beforeDate = parseDateFilter(beforeDateParam) ?? defaultDate;
+	const afterParts = getDateParts(searchParams, "after");
+	const beforeParts = getDateParts(searchParams, "before");
+	const afterDate = getDateFromParts(afterParts);
+	const beforeDate = getDateFromParts(beforeParts);
 
 	const auditQuery = useQuery({
-		queryKey: ["admin-audit", pageNumber, pageSize, action, entityType, afterDateParam, beforeDateParam],
+		queryKey: [
+			"admin-audit",
+			pageNumber,
+			pageSize,
+			action,
+			entityType,
+			afterDate?.toISOString() ?? null,
+			beforeDate?.toISOString() ?? null,
+		],
 		queryFn: () => getAuditItems(pageNumber, pageSize, {
 			action,
 			entityType,
-			afterDate: afterDateParam ?? undefined,
-			beforeDate: beforeDateParam ?? undefined,
+			afterDate: afterDate?.toISOString(),
+			beforeDate: beforeDate?.toISOString(),
 		}),
 		meta: { silent: true },
 	});
@@ -196,14 +281,39 @@ export default function AdminAuditoriaPage() {
 		});
 	}
 
-	function updateDateFilter(key: DateFilterKey, date: Date) {
-		updateSearchParameters({ page: "1", [key]: date.toISOString() });
+	function updateDateFilter(prefix: DateFilterPrefix, part: DatePart, value: string) {
+		setSearchParams((current) => {
+			const next = new URLSearchParams(current);
+			const key = `${prefix}${part[0].toUpperCase()}${part.slice(1)}`;
+			if (value) {
+				next.set(key, value);
+			} else {
+				next.delete(key);
+			}
+
+			const partsToReset: Record<DatePart, DatePart[]> = {
+				year: ["month", "day", "hour"],
+				month: ["day", "hour"],
+				day: ["hour"],
+				hour: [],
+			};
+			for (const resetPart of partsToReset[part]) {
+				next.delete(`${prefix}${resetPart[0].toUpperCase()}${resetPart.slice(1)}`);
+			}
+			next.set("page", "1");
+			return next;
+		});
 	}
 
-	function parseDateFilter(value: string | null) {
-		if (!value) return null;
-		const date = new Date(value);
-		return Number.isNaN(date.getTime()) ? null : date;
+	function clearDateFilter(prefix: DateFilterPrefix) {
+		setSearchParams((current) => {
+			const next = new URLSearchParams(current);
+			for (const part of ["year", "month", "day", "hour"] as const) {
+				next.delete(`${prefix}${part[0].toUpperCase()}${part.slice(1)}`);
+			}
+			next.set("page", "1");
+			return next;
+		});
 	}
 
 	const page = auditQuery.data;
@@ -237,6 +347,9 @@ export default function AdminAuditoriaPage() {
 			</div>
 
 			<div className="mb-5 grid gap-4 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 lg:grid-cols-2">
+				<p className="text-sm text-[#68716a] lg:col-span-2">
+					Los registros se muestran sin límite de fecha hasta que completes año, mes, día y hora.
+				</p>
 				<label className="flex flex-col gap-1.5 text-sm font-medium text-[#385347]">
 					Acción
 					<select
@@ -269,17 +382,15 @@ export default function AdminAuditoriaPage() {
 				</label>
 				<AuditDateTimeFilter
 					label="Desde (fecha posterior)"
-					date={afterDate}
-					isActive={Boolean(afterDateParam)}
-					onChange={(date) => updateDateFilter("afterDate", date)}
-					onClear={() => updateSearchParameters({ page: "1", afterDate: null })}
+					parts={afterParts}
+					onChange={(part, value) => updateDateFilter("after", part, value)}
+					onClear={() => clearDateFilter("after")}
 				/>
 				<AuditDateTimeFilter
 					label="Hasta (fecha anterior)"
-					date={beforeDate}
-					isActive={Boolean(beforeDateParam)}
-					onChange={(date) => updateDateFilter("beforeDate", date)}
-					onClear={() => updateSearchParameters({ page: "1", beforeDate: null })}
+					parts={beforeParts}
+					onChange={(part, value) => updateDateFilter("before", part, value)}
+					onClear={() => clearDateFilter("before")}
 				/>
 			</div>
 
