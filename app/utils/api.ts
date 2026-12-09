@@ -6,6 +6,7 @@ import type { ImageData } from '~/types/images';
 import type { Reserva, ReservationState } from '~/types/Reserva';
 import type { PagedResponse, ReservationDetail, ReservationListingDto } from '~/types/ReservationDetail';
 import type { UserSearchDto } from '~/types/User';
+import type { AuditLog } from '~/types/AuditLog';
 
 export interface AdminCreateReservationInput {
     apartmentId: string;
@@ -338,6 +339,16 @@ export async function searchAdminUsers(
         PageSize: pageSize,
         query,
         FilterGuests: filterGuests,
+    });
+}
+
+export async function getAuditItems(
+    pageNumber: number,
+    pageSize: number,
+): Promise<PagedResponse<AuditLog>> {
+    return getPagedResponse<AuditLog>('/api/audit', {
+        PageNumber: pageNumber,
+        PageSize: pageSize,
     });
 }
 

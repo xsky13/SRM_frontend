@@ -20,6 +20,7 @@ export default [
 		route("reservas/nueva", "routes/admin.reservas.nueva.tsx"),
 		route("reservas", "routes/admin.reservas.tsx"),
 		route("usuarios", "routes/admin.usuarios.tsx"),
+		route("auditoria", "routes/admin.auditoria.tsx"),
 		route("usuarios/:userId/detalle", "routes/admin.usuarios.$userId.reservas.tsx"),
 	])
 ] satisfies RouteConfig;
