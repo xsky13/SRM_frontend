@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
@@ -11,6 +11,107 @@ export function meta() {
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+const AUDIT_ACTIONS = ["Created", "Updated", "Deleted"] as const;
+const AUDIT_ENTITY_TYPES = [
+	"Apartment",
+	"AppUser",
+	"Image",
+	"Payment",
+	"Reservation",
+	"VerificationCode",
+] as const;
+
+type DatePart = "year" | "month" | "day" | "hour";
+type DateFilterKey = "afterDate" | "beforeDate";
+
+type AuditDateTimeFilterProps = {
+	label: string;
+	date: Date;
+	isActive: boolean;
+	onChange: (date: Date) => void;
+	onClear: () => void;
+};
+
+function AuditDateTimeFilter({
+	label,
+	date,
+	isActive,
+	onChange,
+	onClear,
+}: AuditDateTimeFilterProps) {
+	const selectedYear = date.getFullYear();
+	const selectedMonth = date.getMonth() + 1;
+	const selectedDay = date.getDate();
+	const selectedHour = date.getHours();
+	const currentYear = new Date().getFullYear();
+	const firstYear = Math.min(currentYear - 20, selectedYear);
+	const lastYear = Math.max(currentYear + 1, selectedYear);
+	const years = Array.from(
+		{ length: lastYear - firstYear + 1 },
+		(_, index) => firstYear + index,
+	);
+	const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+	const monthNames = Array.from({ length: 12 }, (_, index) =>
+		new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date(2020, index, 1)),
+	);
+
+	function changePart(part: DatePart, value: number) {
+		const year = part === "year" ? value : selectedYear;
+		const month = part === "month" ? value : selectedMonth;
+		const day = part === "day" ? value : selectedDay;
+		const hour = part === "hour" ? value : selectedHour;
+		const maxDay = new Date(year, month, 0).getDate();
+		onChange(new Date(year, month - 1, Math.min(day, maxDay), hour));
+	}
+
+	function select(labelText: string, value: number, options: number[], format: (option: number) => string, part: DatePart) {
+		return (
+			<label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#68716a]">
+				<span>{labelText}</span>
+				<select
+					value={value}
+					onChange={(event) => changePart(part, Number(event.target.value))}
+					className="min-w-0 rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-2 py-2 text-sm text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347]"
+				>
+					{options.map((option) => (
+						<option key={option} value={option}>{format(option)}</option>
+					))}
+				</select>
+			</label>
+		);
+	}
+
+	return (
+		<fieldset className="rounded-md border border-[#e0ded5] p-3">
+			<legend className="px-1 text-sm font-semibold text-[#385347]">{label}</legend>
+			<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+				{select("Año", selectedYear, years, String, "year")}
+				{select("Mes", selectedMonth, Array.from({ length: 12 }, (_, index) => index + 1), (month) => monthNames[month - 1], "month")}
+				{select("Día", selectedDay, Array.from({ length: daysInMonth }, (_, index) => index + 1), String, "day")}
+				{select("Hora", selectedHour, Array.from({ length: 24 }, (_, index) => index), (hour) => `${String(hour).padStart(2, "0")}:00`, "hour")}
+			</div>
+			<div className="mt-2 flex items-center justify-between gap-2">
+				<p className="text-xs text-[#68716a]">
+					{date.toLocaleString("es-AR", {
+						year: "numeric",
+						month: "2-digit",
+						day: "2-digit",
+						hour: "2-digit",
+					})}
+				</p>
+				{isActive && (
+					<button
+						type="button"
+						onClick={onClear}
+						className="text-xs font-semibold text-[#385347] underline"
+					>
+						Quitar filtro
+					</button>
+				)}
+			</div>
+		</fieldset>
+	);
+}
 
 function formatOccurredAt(value: string) {
 	const date = new Date(value);
@@ -45,14 +146,26 @@ function formatChanges(changes: string) {
 
 export default function AdminAuditoriaPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
+	const [defaultDate] = useState(() => new Date());
 	const pageParam = Number(searchParams.get("page"));
 	const pageNumber = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 	const pageSizeParam = Number(searchParams.get("pageSize"));
 	const pageSize = PAGE_SIZE_OPTIONS.includes(pageSizeParam) ? pageSizeParam : 25;
+	const action = searchParams.get("action") ?? "";
+	const entityType = searchParams.get("entityType") ?? "";
+	const afterDateParam = searchParams.get("afterDate");
+	const beforeDateParam = searchParams.get("beforeDate");
+	const afterDate = parseDateFilter(afterDateParam) ?? defaultDate;
+	const beforeDate = parseDateFilter(beforeDateParam) ?? defaultDate;
 
 	const auditQuery = useQuery({
-		queryKey: ["admin-audit", pageNumber, pageSize],
-		queryFn: () => getAuditItems(pageNumber, pageSize),
+		queryKey: ["admin-audit", pageNumber, pageSize, action, entityType, afterDateParam, beforeDateParam],
+		queryFn: () => getAuditItems(pageNumber, pageSize, {
+			action,
+			entityType,
+			afterDate: afterDateParam ?? undefined,
+			beforeDate: beforeDateParam ?? undefined,
+		}),
 		meta: { silent: true },
 	});
 
@@ -83,6 +196,16 @@ export default function AdminAuditoriaPage() {
 		});
 	}
 
+	function updateDateFilter(key: DateFilterKey, date: Date) {
+		updateSearchParameters({ page: "1", [key]: date.toISOString() });
+	}
+
+	function parseDateFilter(value: string | null) {
+		if (!value) return null;
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? null : date;
+	}
+
 	const page = auditQuery.data;
 	const auditItems = page?.data ?? [];
 
@@ -111,6 +234,53 @@ export default function AdminAuditoriaPage() {
 						))}
 					</select>
 				</label>
+			</div>
+
+			<div className="mb-5 grid gap-4 rounded-md border border-[#e0ded5] bg-[#fffdf9] p-4 lg:grid-cols-2">
+				<label className="flex flex-col gap-1.5 text-sm font-medium text-[#385347]">
+					Acción
+					<select
+						value={action}
+						onChange={(event) =>
+							updateSearchParameters({ page: "1", action: event.target.value || null })
+						}
+						className="rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-3 py-2 text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347]"
+					>
+						<option value="">Todas las acciones</option>
+						{AUDIT_ACTIONS.map((value) => (
+							<option key={value} value={value}>{getActionLabel(value)}</option>
+						))}
+					</select>
+				</label>
+				<label className="flex flex-col gap-1.5 text-sm font-medium text-[#385347]">
+					Tipo de entidad
+					<select
+						value={entityType}
+						onChange={(event) =>
+							updateSearchParameters({ page: "1", entityType: event.target.value || null })
+						}
+						className="rounded-md border border-[#d8d5ca] bg-[#fffdf9] px-3 py-2 text-[#202722] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#385347]"
+					>
+						<option value="">Todas las entidades</option>
+						{AUDIT_ENTITY_TYPES.map((value) => (
+							<option key={value} value={value}>{value}</option>
+						))}
+					</select>
+				</label>
+				<AuditDateTimeFilter
+					label="Desde (fecha posterior)"
+					date={afterDate}
+					isActive={Boolean(afterDateParam)}
+					onChange={(date) => updateDateFilter("afterDate", date)}
+					onClear={() => updateSearchParameters({ page: "1", afterDate: null })}
+				/>
+				<AuditDateTimeFilter
+					label="Hasta (fecha anterior)"
+					date={beforeDate}
+					isActive={Boolean(beforeDateParam)}
+					onChange={(date) => updateDateFilter("beforeDate", date)}
+					onClear={() => updateSearchParameters({ page: "1", beforeDate: null })}
+				/>
 			</div>
 
 			<div className="overflow-x-auto rounded-md border border-[#e0ded5] bg-[#fffdf9]">

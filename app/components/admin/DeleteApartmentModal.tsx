@@ -116,7 +116,7 @@ export default function DeleteApartmentModal({
           <button
             type="button"
             onClick={() => {
-              if (!cannotConfirmDelete) if (confirm("¿Cancelar reserva?"))  onConfirm();
+              if (!cannotConfirmDelete) if (confirm("¿Eliminar departamento?"))  onConfirm();
             }}
             disabled={cannotConfirmDelete}
             className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white

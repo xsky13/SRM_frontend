@@ -342,13 +342,25 @@ export async function searchAdminUsers(
     });
 }
 
+export interface AuditItemFilters {
+    action?: string;
+    entityType?: string;
+    beforeDate?: string;
+    afterDate?: string;
+}
+
 export async function getAuditItems(
     pageNumber: number,
     pageSize: number,
+    filters: AuditItemFilters = {},
 ): Promise<PagedResponse<AuditLog>> {
     return getPagedResponse<AuditLog>('/api/audit', {
         PageNumber: pageNumber,
         PageSize: pageSize,
+        ...(filters.action ? { Action: filters.action } : {}),
+        ...(filters.entityType ? { EntityType: filters.entityType } : {}),
+        ...(filters.beforeDate ? { BeforeDate: filters.beforeDate } : {}),
+        ...(filters.afterDate ? { AfterDate: filters.afterDate } : {}),
     });
 }
 
