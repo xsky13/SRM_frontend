@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import LoadingState from "~/components/LoadingState";
 import PaginationControls from "~/components/PaginationControls";
 import { getAuditItems } from "~/utils/api";
+import { auditPillColor } from "~/types/pills";
 
 export function meta() {
 	return [{ title: "Auditoría | Administración | Reservas Moreno" }];
@@ -31,6 +32,14 @@ function getActionLabel(action: string) {
 			return "Eliminado";
 		default:
 			return action;
+	}
+}
+
+function formatChanges(changes: string) {
+	try {
+		return JSON.stringify(JSON.parse(changes), null, 2);
+	} catch {
+		return changes;
 	}
 }
 
@@ -153,12 +162,25 @@ export default function AdminAuditoriaPage() {
 										{item.userEmail ?? (item.userId ? item.userId : "Sistema / webhook / invitado")}
 									</td>
 									<td className="whitespace-nowrap px-5 py-4">
-										{getActionLabel(item.action)}
+										<span className={auditPillColor(item.action)}>
+											{getActionLabel(item.action)}
+										</span>
 									</td>
-									<td className="px-5 py-4">{item.entityType}</td>
+									<td className="px-5 py-4 font-medium underline">{item.entityType}</td>
 									<td className="max-w-56 break-all px-5 py-4">{item.entityId}</td>
-									<td className="max-w-md whitespace-pre-wrap break-all px-5 py-4">
-										{item.changes ?? "—"}
+									<td className="max-w-md px-5 py-4">
+										{item.changes ? (
+											<details>
+												<summary className="cursor-pointer font-medium text-[#385347]">
+													Ver cambios
+												</summary>
+												<pre className="mt-2 max-h-80 max-w-md overflow-auto rounded-md bg-black p-3 text-xs leading-5 text-gray-100">
+													<code style={{ fontFamily: 'monospace'}}>{formatChanges(item.changes)}</code>
+												</pre>
+											</details>
+										) : (
+											"—"
+										)}
 									</td>
 									<td className="max-w-64 break-all px-5 py-4">{item.origin ?? "—"}</td>
 								</tr>
