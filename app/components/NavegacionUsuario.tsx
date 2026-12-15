@@ -124,7 +124,7 @@ export default function NavegacionUsuario() {
 	);
 
 	return (
-		<header className="border-b border-[#e0ded5] bg-[#fffdf9] text-[#385347]">
+		<header className="border-b border-[#d7d1c7] bg-[#fffdf9] text-[#385347] shadow-xs">
 			<div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 md:px-8">
 				<Link
 					to="/"
