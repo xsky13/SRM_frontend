@@ -238,6 +238,10 @@ export async function deleteApartment(id: string): Promise<void> {
     await api.delete(`/api/apartment/${id}`);
 }
 
+export async function toggleApartmentDisabled(id: string): Promise<void> {
+    await api.post(`/api/apartment/${id}/toggle_disable`);
+}
+
 export async function createAdminReservation(
     reservation: AdminCreateReservationInput,
 ): Promise<void> {

@@ -251,6 +251,11 @@ export default function MisReservasPage() {
 									<h2 className="mt-1 font-serif text-2xl! text-[#385347]">
 										{reserva.apartmentName ?? "Departamento"}
 									</h2>
+									{reserva.isApartmentDisabled && (
+										<p className="mt-1 text-xs font-medium text-[#a84032]">
+											Este departamento no está disponible para nuevas reservas ni cambios.
+										</p>
+									)}
 									<p className="mt-2 text-sm text-[#68716a]">
 										{formatDate(reserva.checkInDate)} —{" "}
 										{formatDate(reserva.checkOutDate)}

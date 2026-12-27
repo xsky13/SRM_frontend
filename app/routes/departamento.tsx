@@ -73,7 +73,7 @@ export default function DepartamentoDetallePage() {
 				if (pageNumber >= page.totalPages) return reservations;
 			}
 		},
-		enabled: Boolean(id),
+		enabled: Boolean(id) && query.data != null && !query.data.isDisabled,
 		meta: { errorMessage: "No pudimos cargar la disponibilidad de este departamento" },
 	});
 
@@ -109,6 +109,7 @@ export default function DepartamentoDetallePage() {
 		longitude >= -180 &&
 		longitude <= 180;
 	const images = departamento.images ?? [];
+	const isDisabled = departamento.isDisabled ?? false;
 	const galleryImages =
 		images.length > 0
 			? images
@@ -159,13 +160,22 @@ export default function DepartamentoDetallePage() {
 						</div>
 
 						<div className="mt-6">
+							{isDisabled && (
+								<p className="mb-3 rounded-md border border-[#e8d8c8] bg-[#f5f2ec] px-3 py-2 text-sm text-[#68716a]" role="status">
+									Este departamento no está disponible para nuevas reservas.
+								</p>
+							)}
 							<button
 								type="button"
 								onClick={() => setShowCalendar(true)}
-								disabled={reservationsQuery.isFetching || reservationsQuery.isError}
-								className="ui-button ui-button-md ui-button-block bg-primary text-primary-foreground"
+								disabled={isDisabled || reservationsQuery.isFetching || reservationsQuery.isError}
+								className="ui-button ui-button-md ui-button-block bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
 							>
-								{reservationsQuery.isFetching ? "Cargando disponibilidad..." : "Reservar departamento"}
+								{isDisabled
+									? "No disponible"
+									: reservationsQuery.isFetching
+										? "Cargando disponibilidad..."
+										: "Reservar departamento"}
 							</button>
 							<WhatsAppButton />
 							{reservationsQuery.isError && (
@@ -257,7 +267,7 @@ export default function DepartamentoDetallePage() {
 				</div>
 			</section>
 
-			{showCalendar && (
+			{showCalendar && !isDisabled && (
 				<CalendarioDisponibilidad
 					reservas={reservationsQuery.data ?? []}
 					pricePerDay={departamento.price}

@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { DepartamentoData } from "~/models/Departamento";
+import DisableApartmentModal from "~/components/admin/DisableApartmentModal";
 import DeleteApartmentModal from "~/components/admin/DeleteApartmentModal";
-import { deleteApartment, getApartments, resolveImageUrl } from "~/utils/api";
+import { deleteApartment, getApartments, resolveImageUrl, toggleApartmentDisabled } from "~/utils/api";
 
 const excludedColumns = new Set([
   "id",
   "isDeleted",
+  "isDisabled",
   "images",
   "latitude",
   "longitude",
@@ -26,6 +28,7 @@ function formatCellValue(value: unknown): string {
 export default function ApartmentTable() {
   const queryClient = useQueryClient();
   const [apartmentToDelete, setApartmentToDelete] = useState<DepartamentoData | null>(null);
+  const [apartmentToDisable, setApartmentToDisable] = useState<DepartamentoData | null>(null);
   const query = useQuery<DepartamentoData[]>({
     queryKey: ["apartments"],
     queryFn: getApartments,
@@ -40,6 +43,25 @@ export default function ApartmentTable() {
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "No se pudo eliminar el departamento");
+    },
+  });
+  const toggleDisabledMutation = useMutation({
+    mutationFn: ({ id }: { id: string; isDisabled: boolean }) => toggleApartmentDisabled(id),
+    meta: { silent: true },
+    onSuccess: async (_data, { id, isDisabled }) => {
+      if (isDisabled) setApartmentToDisable(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["apartments"] }),
+        queryClient.invalidateQueries({ queryKey: ["apartment", id] }),
+      ]);
+      toast.success(
+        isDisabled
+          ? "Departamento deshabilitado correctamente"
+          : "Departamento habilitado correctamente",
+      );
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "No se pudo cambiar la disponibilidad");
     },
   });
   const apartments = query.data ?? [];
@@ -117,13 +139,36 @@ export default function ApartmentTable() {
                             className="h-12 w-16 rounded object-cover"
                           />
                         ) : null
+                      ) : column === "name" ? (
+                        <div>
+                          <span>{formatCellValue(apartment[column])}</span>
+                          {apartment.isDisabled && (
+                            <span className="mt-1 block text-xs font-semibold text-[#a84032]">
+                              Deshabilitado
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         formatCellValue(apartment[column])
                       )}
                     </td>
                   ))}
                   <td className="px-5 py-4">
-                    <div className="flex gap-2">
+                    <div className="flex flex-col items-start gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (apartment.isDisabled) {
+                            toggleDisabledMutation.mutate({ id: apartment.id, isDisabled: false });
+                          } else {
+                            setApartmentToDisable(apartment);
+                          }
+                        }}
+                        disabled={toggleDisabledMutation.isPending}
+                        className="rounded-lg border border-[#385347] px-3 py-1.5 text-sm font-semibold text-[#385347] transition hover:bg-[#edf2e8] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {apartment.isDisabled ? "Habilitar" : "Deshabilitar"}
+                      </button>
                       <Link
                         to={`/admin/departamentos/${apartment.id}/editar`}
                         className="rounded-lg bg-[#385347] px-4 py-1.5 text-sm font-semibold text-white shadow-sm
@@ -150,6 +195,19 @@ export default function ApartmentTable() {
           </tbody>
         </table>
       </div>
+      <DisableApartmentModal
+        apartment={apartmentToDisable}
+        isPending={toggleDisabledMutation.isPending}
+        onClose={() => setApartmentToDisable(null)}
+        onConfirm={() => {
+          if (apartmentToDisable) {
+            toggleDisabledMutation.mutate({
+              id: apartmentToDisable.id,
+              isDisabled: true,
+            });
+          }
+        }}
+      />
       <DeleteApartmentModal
         isOpen={apartmentToDelete !== null}
         onClose={() => setApartmentToDelete(null)}

@@ -9,6 +9,7 @@ export interface DepartamentoData {
 	coverImgUrl?: string;
 	images: Image[];
 	isDeleted?: boolean;
+	isDisabled?: boolean;
 	latitude?: number;
 	longitude?: number;
 	[key: string]: unknown;
@@ -37,6 +38,7 @@ export class Departamento {
 	public readonly description: string;
 	public readonly coverImgUrl: string;
 	public readonly images: Image[];
+	public readonly isDisabled: boolean;
 	public readonly latitude?: number;
 	public readonly longitude?: number;
 
@@ -47,6 +49,7 @@ export class Departamento {
 		price,
 		coverImgUrl,
 		images,
+		isDisabled,
 		latitude,
 		longitude,
 		description
@@ -56,6 +59,7 @@ export class Departamento {
 		this.location = location;
 		this.price = price;
 		this.images = images;
+		this.isDisabled = isDisabled ?? false;
 		this.coverImgUrl = coverImgUrl ?? images[0]?.url ?? "";
 		this.latitude = latitude;
 		this.longitude = longitude;

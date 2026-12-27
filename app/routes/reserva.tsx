@@ -219,11 +219,11 @@ export default function ReservaPage() {
 	const reservation = reservationQuery.data;
 	const refetchReservation = reservationQuery.refetch;
 	useEffect(() => {
-		if (!reservation?.hasConflict) return;
+		if (!reservation?.hasConflict && !reservation?.apartment?.isDisabled) return;
 		setIsCancelDialogOpen(false);
 		setShowCardForm(false);
 		setPaymentError(null);
-	}, [reservation?.hasConflict]);
+	}, [reservation?.hasConflict, reservation?.apartment?.isDisabled]);
 
 	const handlePaymentSubmit = useCallback(
 		async (
@@ -231,6 +231,11 @@ export default function ReservaPage() {
 			option: PaymentOption,
 			activeReservation: ReservationDetail,
 		): Promise<void> => {
+			if (reservationQuery.data?.apartment?.isDisabled) {
+				const message = "Este departamento está deshabilitado. No se pueden realizar pagos desde aquí.";
+				setPaymentError(message);
+				throw new Error(message);
+			}
 			setIsProcessingPayment(true);
 			setPaymentError(null);
 			setPaymentApproved(false);
@@ -314,7 +319,7 @@ export default function ReservaPage() {
 				setIsProcessingPayment(false);
 			}
 		},
-		[refetchReservation],
+		[refetchReservation, reservationQuery.data?.apartment?.isDisabled],
 	);
 
 	useEffect(() => {
@@ -352,6 +357,7 @@ export default function ReservaPage() {
 			? { ...reservation, state: reservationStateOverride.state }
 			: reservation;
 	const reservationState = activeReservation.state;
+	const isApartmentDisabled = activeReservation.apartment?.isDisabled === true;
 	const total = activeReservation.fullCost;
 	const deposit = total * 0.1;
 	const paidAmount = activeReservation.payments.reduce(
@@ -360,12 +366,20 @@ export default function ReservaPage() {
 	);
 	const remaining = Math.max(0, total - paidAmount);
 	const canPayDeposit =
-		!reservation.hasConflict && reservationState === ReservationState.NotConfirmed;
+		!isApartmentDisabled &&
+		!reservation.hasConflict &&
+		reservationState === ReservationState.NotConfirmed;
 	const canPayFull =
-		!reservation.hasConflict && reservationState === ReservationState.NotConfirmed;
+		!isApartmentDisabled &&
+		!reservation.hasConflict &&
+		reservationState === ReservationState.NotConfirmed;
 	const canPayRest =
+		!isApartmentDisabled &&
 		!reservation.hasConflict &&
 		reservationState === ReservationState.ConfirmedPaymentIncomplete;
+	const canCancel =
+		!reservation.hasConflict &&
+		reservationState === ReservationState.NotConfirmed;
 	const showCompleteInfoOnly =
 		reservationState === ReservationState.ConfirmedPaymentComplete;
 
@@ -505,6 +519,19 @@ export default function ReservaPage() {
 					</span>
 				</div>
 
+				{isApartmentDisabled && (
+					<div
+						className="mb-6 rounded-md border border-[#a84032] bg-red-50 px-5 py-4 text-[#7f2f25]"
+						role="alert"
+					>
+						<p className="font-bold">Departamento deshabilitado</p>
+						<p className="mt-1 text-sm leading-6">
+							No se pueden realizar pagos, cancelar ni modificar esta reserva mientras el administrador mantenga el bloqueo.
+							Los datos de la reserva y el historial de pagos siguen disponibles para consulta.
+						</p>
+					</div>
+				)}
+
 				<div className="overflow-hidden rounded-sm border border-[#d7d1c7] shadow-sm bg-[#fffdf9]">
 					<div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e8e4da] px-5 py-5 md:px-7">
 						<div>
@@ -543,7 +570,7 @@ export default function ReservaPage() {
 						Las fechas seleccionadas ya no se encuentran disponibles, debido a que otro usuario confirmó una reserva durante ese período.
 						{/* No podés realizar acciones en esta reserva porque otra persona confirmó fechas que se superponen con las tuyas antes que vos. Contactá al administrador si necesitás ayuda. */}
 					</p>
-				) : reservationState === ReservationState.NotConfirmed ? (
+				) : (reservationState === ReservationState.NotConfirmed && !reservation.apartment?.isDisabled) ? (
 					<p className="mt-4 border-l-2 border-[#de8061] bg-[#f1ece2] px-4 py-3 text-sm leading-6 text-[#59645d]">
 						La reserva se confirma al completar el pago. Hasta entonces, las fechas podrían ser reservadas y confirmadas por otra persona.
 					</p>
@@ -569,6 +596,13 @@ export default function ReservaPage() {
 				) : isInPast ? (
 					<div className="mt-6 border border-[#e0ded5] bg-[#fffdf9] px-5 py-4 text-sm text-[#68716a]">
 						No se pueden agregar pagos a una reserva pasada
+					</div>
+				) : isApartmentDisabled ? (
+					<div
+						className="mt-6 rounded-sm border border-[#d8b8b2] bg-red-50 px-5 py-4 text-sm text-[#7f2f25]"
+						aria-disabled="true"
+					>
+						Los pagos están deshabilitados para esta reserva mientras el departamento esté bloqueado.
 					</div>
 				) : canPayDeposit || canPayFull || canPayRest ? (
 					<>
@@ -619,20 +653,28 @@ export default function ReservaPage() {
 					{!reservation.hasConflict &&
 						reservation.state !== ReservationState.Cancelled &&
 						!isWithin24HoursOfCheckIn(reservation.checkInDate) && (
-							<Link
-								type="button"
-								to={`/reservas/${id}/modificar`}
-								className="ui-button ui-button-md"
-							>
-								Reprogramar reserva
-							</Link>
+							isApartmentDisabled ? (
+								<button type="button" disabled className="ui-button ui-button-md cursor-not-allowed opacity-50">
+									Reprogramar reserva
+								</button>
+							) : (
+								<Link
+									type="button"
+									to={`/reservas/${id}/modificar`}
+									className="ui-button ui-button-md"
+								>
+									Reprogramar reserva
+								</Link>
+							)
 						)}
-					{(canPayDeposit || canPayFull) && !isWithin24HoursOfCheckIn(reservation.checkInDate) && (
+					{canCancel && !isWithin24HoursOfCheckIn(reservation.checkInDate) && (
 						<button
 							type="button"
-							onClick={() => setIsCancelDialogOpen(true)}
-							disabled={cancelMutation.isPending}
-							className="ui-button ui-button-md border-[#b74f3d] text-[#a84032] hover:border-[#a84032]"
+							onClick={() => {
+								if (!isApartmentDisabled) setIsCancelDialogOpen(true);
+							}}
+							disabled={isApartmentDisabled || cancelMutation.isPending}
+							className="ui-button ui-button-md border-[#b74f3d] text-[#a84032] hover:border-[#a84032] disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							Cancelar reserva
 						</button>
@@ -700,11 +742,15 @@ export default function ReservaPage() {
 					)}
 				</section>
 				<ConfirmReservationCancellationModal
-					isOpen={isCancelDialogOpen && !reservation.hasConflict}
+					isOpen={isCancelDialogOpen && !reservation.hasConflict && !isApartmentDisabled}
 					isPending={cancelMutation.isPending}
 					onClose={() => setIsCancelDialogOpen(false)}
 					onConfirm={() => {
-						if (!reservation.hasConflict && confirm("Cancelar reserva?")) {
+						if (
+							!reservation.hasConflict &&
+							!isApartmentDisabled &&
+							confirm("Cancelar reserva?")
+						) {
 							cancelMutation.mutate(activeReservation.reservationId);
 						}
 					}}

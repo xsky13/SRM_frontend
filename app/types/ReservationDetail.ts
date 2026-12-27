@@ -32,6 +32,7 @@ export interface ApartmentListingDto {
   location: string;
   price: number;
   isDeleted?: boolean;
+  isDisabled?: boolean;
 }
 
 export interface UserListingDto {
@@ -71,6 +72,7 @@ export interface ReservationListingDto {
   reservationState: ReservationState;
   hasConflict?: boolean;
   conflictId?: string | null;
+  isApartmentDisabled?: boolean;
 
   isDeleted?: boolean;
 }

@@ -24,6 +24,11 @@ export default function TarjetaDepartamento(props: DepartamentoCardProps) {
 				<p className="my-3 flex items-center gap-1 text-xs text-[#68716a]">
 					<MapPin size={14} /> {departamento.location}
 				</p>
+				{departamento.isDisabled && (
+					<p className="mb-3 text-xs font-medium text-[#a84032]">
+						No disponible para nuevas reservas
+					</p>
+				)}
 				<div className="flex items-center justify-between gap-2 border-t border-[var(--border-divider)] pt-4">
 					<p className="text-[#385347]">
 						<strong className="text-lg">{departamento.formattedPrice}</strong>

@@ -108,6 +108,10 @@ export default function MisReservasModificarPage() {
 
 	useEffect(() => {
 		if (!reservaQuery.data) return;
+		if (reservaQuery.data.apartment?.isDisabled) {
+			setIsLoadingAvailability(false);
+			return;
+		}
 		if (!reservationApartmentId) {
 			setIsLoadingAvailability(false);
 			setAvailabilityError("No se pudo verificar la disponibilidad de la propiedad.");
@@ -141,7 +145,7 @@ export default function MisReservasModificarPage() {
 		return () => {
 			isCancelled = true;
 		};
-	}, [reservationApartmentId, id]);
+	}, [reservationApartmentId, id, reservaQuery.data?.apartment?.isDisabled]);
 
 	const selectedDays = rangeStart && rangeEnd
 		? Math.abs(differenceInCalendarDays(rangeStart, rangeEnd))
@@ -197,6 +201,7 @@ export default function MisReservasModificarPage() {
 	};
 
 	const handleContinueToPayment = () => {
+		if (reservaQuery.data?.apartment?.isDisabled) return;
 		if (!rangeStart || !rangeEnd) return;
 		if (isLoadingAvailability || availabilityError) {
 			setDateSelectionError(
@@ -214,6 +219,9 @@ export default function MisReservasModificarPage() {
 	};
 
 	async function handlePaymentSubmit(formData: any): Promise<void> {
+		if (reservaQuery.data?.apartment?.isDisabled) {
+			throw new Error("Este departamento no está disponible para modificar la reserva.");
+		}
 		if (!rangeStart || !rangeEnd || !reservaQuery.data?.apartmentId) {
 			throw new Error("Faltan datos de la reserva.");
 		}
@@ -289,6 +297,10 @@ export default function MisReservasModificarPage() {
 	}
 
 	async function handleSaveDates(): Promise<void> {
+		if (reservaQuery.data?.apartment?.isDisabled) {
+			setPaymentError("Este departamento no está disponible para modificar la reserva.");
+			return;
+		}
 		if (!rangeStart || !rangeEnd || !reservaQuery.data) {
 			setPaymentError("Faltan datos de la reserva.");
 			return;
@@ -383,6 +395,23 @@ export default function MisReservasModificarPage() {
 
 	if (!reservaQuery.data) {
 		return <main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">Reserva no encontrada.</main>;
+	}
+
+	if (reservaQuery.data.apartment?.isDisabled) {
+		return (
+			<main className="min-h-screen bg-[#f6f4ee] p-8 text-[#202722]">
+				<Link
+					to={`/reservas/${reservaQuery.data.reservationId}`}
+					className="pb-4 flex gap-1 items-center text-primary font-medium"
+				>
+					<ChevronLeft />
+					Volver
+				</Link>
+				<p className="mt-4 max-w-2xl rounded-md border border-[#e8d8c8] bg-[#fffdf9] px-4 py-3 text-sm text-[#68716a]" role="status">
+					Este departamento está deshabilitado. No se pueden modificar las fechas de esta reserva.
+				</p>
+			</main>
+		);
 	}
 
 	if (reservaQuery.data.hasConflict) {
